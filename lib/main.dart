@@ -1,6 +1,8 @@
+import 'dart:io';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:image_picker/image_picker.dart';
 
 void main() {
   runApp(const MaterialApp(
@@ -183,7 +185,7 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 }
 
-// ----------------- முதன்மை ஸ்டோர் பக்கம் -----------------
+// ----------------- முதன்மை ஆப் பக்கம் -----------------
 class StorePage extends StatefulWidget {
   final String userName, userPhone;
   final bool isOwner;
@@ -196,92 +198,69 @@ class StorePage extends StatefulWidget {
 class _StorePageState extends State<StorePage> {
   int tabIdx = 0;
   final phone = "917010061548";
+  final ImagePicker _picker = ImagePicker();
+  String? profileImagePath;
 
-  // பொருட்கள் பட்டியல் (பெயர், படம், விவரம், விலை, இருப்பு)
+  // பொருட்கள் பட்டியல் (உள்ளூர் கோப்பு பாதை அல்லது இணைய இணைப்பு இரண்டும் ஆதரிக்கும்)
   final products = [
     {
       'name': 'இன்லைன் டிரிப் பைப் 16mm',
       'spec': 'Class 2 / 40cm Spacing - 400m Roll',
       'price': '₹3,200',
       'stock': 40,
-      'img': 'https://images.unsplash.com/photo-1592417817098-8f3d6eb228cc?w=400&q=60'
+      'img': 'https://images.unsplash.com/photo-1592417817098-8f3d6eb228cc?w=400&q=60',
+      'isLocal': false,
     },
     {
       'name': 'ஆன்லைன் லேட்ரல் பைப் 16mm',
       'spec': 'Heavy UV Stabilized Material',
       'price': '₹2,400',
       'stock': 55,
-      'img': 'https://images.unsplash.com/photo-1589923188900-85dae523342b?w=400&q=60'
+      'img': 'https://images.unsplash.com/photo-1589923188900-85dae523342b?w=400&q=60',
+      'isLocal': false,
     },
     {
       'name': 'டர்போ டிரிப்பர்கள் (Drippers)',
       'spec': '4 LPH / 8 LPH Clog Free Emitters',
       'price': '₹3.50 / Pc',
       'stock': 1200,
-      'img': 'https://images.unsplash.com/photo-1615811361523-6bd03d7748e7?w=400&q=60'
+      'img': 'https://images.unsplash.com/photo-1615811361523-6bd03d7748e7?w=400&q=60',
+      'isLocal': false,
     },
     {
       'name': 'மினி ஸ்பிரிங்க்ளர் செட்',
       'spec': 'Set with Stand, Nozzle & Tube',
       'price': '₹140 / Set',
       'stock': 85,
-      'img': 'https://images.unsplash.com/photo-1563514227147-6d2ff665a6a0?w=400&q=60'
-    },
-    {
-      'name': 'மைக்ரோ ஸ்பிரிங்க்ளர்',
-      'spec': '360 Degree Spray for Crops',
-      'price': '₹45 / Pc',
-      'stock': 110,
-      'img': 'https://images.unsplash.com/photo-1530587191325-3db32d826c18?w=400&q=60'
+      'img': 'https://images.unsplash.com/photo-1563514227147-6d2ff665a6a0?w=400&q=60',
+      'isLocal': false,
     },
     {
       'name': 'ரெயின் கன் 1.5 Inch',
       'spec': 'Heavy Brass Gear with 30m Tripod',
       'price': '₹4,500',
       'stock': 12,
-      'img': 'https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=400&q=60'
+      'img': 'https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=400&q=60',
+      'isLocal': false,
     },
     {
       'name': 'ரெயின் ஹோஸ் 40mm',
       'spec': 'Laser Punched Multi-Hole - 100m Roll',
       'price': '₹1,850',
       'stock': 28,
-      'img': 'https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?w=400&q=60'
-    },
-    {
-      'name': 'ஸ்கிரீன் ஃபில்டர் 2 Inch',
-      'spec': '120 Mesh Heavy Duty Sand Filter',
-      'price': '₹1,950',
-      'stock': 15,
-      'img': 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=400&q=60'
-    },
-    {
-      'name': 'டிஸ்க் ஃபில்டர் 2.5 Inch',
-      'spec': 'High Volume Algae Cleaning Filter',
-      'price': '₹2,800',
-      'stock': 8,
-      'img': 'https://images.unsplash.com/photo-1581092335397-9583fe92d232?w=400&q=60'
-    },
-    {
-      'name': 'வென்சுரி இன்ஜெக்டர்',
-      'spec': '2 Inch Suction Manifold Assembly',
-      'price': '₹1,200',
-      'stock': 16,
-      'img': 'https://images.unsplash.com/photo-1584467735871-8e85353a8413?w=400&q=60'
+      'img': 'https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?w=400&q=60',
+      'isLocal': false,
     },
   ];
 
-  // கடை வரவு செலவு கணக்கு
   final transactions = [
     {'title': 'கொங்கணாபுரம் விவசாயி சொட்டு நீர் விற்பனை', 'amount': 12500, 'isIncome': true},
-    {'title': 'கோத்தாரி பைப் கம்பெனி கொள்முதல்', 'amount': 28000, 'isIncome': false},
-    {'title': 'வைகுந்தம் மினி ஸ்பிரிங்க்ளர் விற்பனை', 'amount': 4200, 'isIncome': true},
+    {'title': 'கோத்தாரி பைப் கொள்முதல்', 'amount': 28000, 'isIncome': false},
+    {'title': 'மினி ஸ்பிரிங்க்ளர் விற்பனை', 'amount': 4200, 'isIncome': true},
   ];
 
-  // ஆர்டர் பட்டியல்
   final orders = [
     {'customer': 'முருகேசன்', 'phone': '9842512345', 'product': 'இன்லைன் டிரிப் பைப் 16mm (2 Roll)', 'status': 'டெலிவரி செய்யப்பட்டது'},
-    {'customer': 'செல்வம்', 'phone': '9787611223', 'product': 'ரெயின் கன் செட் (1 Set)', 'status': 'நிலுவையில் (Pending)'},
   ];
 
   void _sendWA(String text) async {
@@ -289,16 +268,43 @@ class _StorePageState extends State<StorePage> {
     if (await canLaunchUrl(u)) launchUrl(u, mode: LaunchMode.externalApplication);
   }
 
-  void _customerPlaceOrder(Map item) {
-    setState(() {
-      orders.insert(0, {
-        'customer': widget.userName,
-        'phone': widget.userPhone,
-        'product': '${item['name']} (${item['price']})',
-        'status': 'புதிய ஆர்டர் (New)',
+  // கேலரியிலிருந்து சுயவிவரப் படம் (Profile Image) மாற்றுதல்
+  Future<void> _pickProfileImage() async {
+    final XFile? file = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 70);
+    if (file != null) {
+      setState(() {
+        profileImagePath = file.path;
       });
-    });
-    _sendWA("வணக்கம் சிவராஜ் அக்ரோ, வாடிக்கையாளர்: ${widget.userName} (${widget.userPhone}).\nஆர்டர்: ${item['name']}\nவிலை: ${item['price']}");
+    }
+  }
+
+  Widget _buildProductImage(Map item, double size) {
+    if (item['isLocal'] == true && item['img'] != null && item['img'].toString().isNotEmpty) {
+      return Image.file(
+        File(item['img'].toString()),
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => _defaultImageWidget(size),
+      );
+    } else {
+      return Image.network(
+        item['img'].toString(),
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => _defaultImageWidget(size),
+      );
+    }
+  }
+
+  Widget _defaultImageWidget(double size) {
+    return Container(
+      width: size,
+      height: size,
+      color: Colors.green[50],
+      child: Icon(Icons.water_drop, color: const Color(0xFF1B5E20), size: size * 0.5),
+    );
   }
 
   @override
@@ -352,34 +358,69 @@ class _StorePageState extends State<StorePage> {
     );
   }
 
-  // 1. தயாரிப்புகள் முகப்புப் பக்கம் (படம், பெயர், விலை, ஆர்டர் பட்டன்)
+  // 1. தயாரிப்புகள் பட்டியல் & சுயவிவரப் பகுதி (Profile Section)
   Widget _buildProductsTab() {
     return ListView(
       padding: const EdgeInsets.all(10),
       children: [
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: const Color(0xFF1B5E20), borderRadius: BorderRadius.circular(10)),
-          child: const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('விவசாய பாசன அமைப்புகள்', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
-              SizedBox(height: 4),
-              Text('சொட்டு நீர் & தெளிப்பான் பாசன உபகரணங்கள் - கொங்கணாபுரம் & வைகுந்தம்.', style: TextStyle(color: Colors.white70, fontSize: 11)),
-            ],
+        // சுயவிவர அட்டை (Profile & Banner Card)
+        Card(
+          elevation: 2,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                GestureDetector(
+                  onTap: _pickProfileImage,
+                  child: Stack(
+                    children: [
+                      CircleAvatar(
+                        radius: 30,
+                        backgroundColor: const Color(0xFFE8F5E9),
+                        backgroundImage: profileImagePath != null ? FileImage(File(profileImagePath!)) : null,
+                        child: profileImagePath == null ? const Icon(Icons.person, size: 36, color: Color(0xFF1B5E20)) : null,
+                      ),
+                      Positioned(
+                        bottom: 0,
+                        right: 0,
+                        child: CircleAvatar(
+                          radius: 11,
+                          backgroundColor: const Color(0xFF1B5E20),
+                          child: const Icon(Icons.camera_alt, size: 12, color: Colors.white),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(widget.userName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                      Text(widget.isOwner ? 'கடை நிர்வாகி (Salem)' : 'விவசாயி (${widget.userPhone})', style: const TextStyle(color: Colors.grey, fontSize: 12)),
+                      const SizedBox(height: 2),
+                      const Text('கொங்கணாபுரம் & வைகுந்தம்', style: TextStyle(color: Color(0xFF1B5E20), fontSize: 11, fontWeight: FontWeight.bold)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
+        const SizedBox(height: 10),
         if (widget.isOwner)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            padding: const EdgeInsets.symmetric(vertical: 4),
             child: ElevatedButton.icon(
               style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1B5E20)),
               onPressed: () => _showProductDialog(),
-              icon: const Icon(Icons.add, color: Colors.white),
-              label: const Text('புதிய பொருள் சேர்க்க', style: TextStyle(color: Colors.white)),
+              icon: const Icon(Icons.add_a_photo, color: Colors.white),
+              label: const Text('புதிய பொருள் சேர்க்க (கேலரி படம்)', style: TextStyle(color: Colors.white)),
             ),
           ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 6),
         for (var item in products)
           Card(
             elevation: 2,
@@ -390,18 +431,7 @@ class _StorePageState extends State<StorePage> {
                 children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8),
-                    child: Image.network(
-                      item['img'].toString(),
-                      width: 70,
-                      height: 70,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
-                        width: 70,
-                        height: 70,
-                        color: Colors.green[50],
-                        child: const Icon(Icons.water_drop, color: Color(0xFF1B5E20), size: 36),
-                      ),
-                    ),
+                    child: _buildProductImage(item, 70),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -429,7 +459,17 @@ class _StorePageState extends State<StorePage> {
                       ),
                       icon: const Icon(Icons.chat, color: Colors.white, size: 16),
                       label: const Text('ஆர்டர்', style: TextStyle(color: Colors.white, fontSize: 12)),
-                      onPressed: () => _customerPlaceOrder(item),
+                      onPressed: () {
+                        setState(() {
+                          orders.insert(0, {
+                            'customer': widget.userName,
+                            'phone': widget.userPhone,
+                            'product': '${item['name']} (${item['price']})',
+                            'status': 'புதிய ஆர்டர்',
+                          });
+                        });
+                        _sendWA("வணக்கம் சிவராஜ் அக்ரோ,\nவாடிக்கையாளர்: ${widget.userName} (${widget.userPhone})\nஆர்டர்: ${item['name']}\nவிலை: ${item['price']}");
+                      },
                     ),
                 ],
               ),
@@ -439,7 +479,7 @@ class _StorePageState extends State<StorePage> {
     );
   }
 
-  // 2. இருப்பு (Stock) திரை - நிர்வாகி மட்டும் எடிட் செய்யும் வசதி
+  // 2. இருப்பு (Stock) திரை
   Widget _buildStockTab() {
     return ListView.builder(
       padding: const EdgeInsets.all(10),
@@ -452,7 +492,7 @@ class _StorePageState extends State<StorePage> {
           child: ListTile(
             leading: ClipRRect(
               borderRadius: BorderRadius.circular(6),
-              child: Image.network(item['img'].toString(), width: 44, height: 44, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.image)),
+              child: _buildProductImage(item, 44),
             ),
             title: Text(item['name'].toString(), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
             subtitle: Text('விலை: ${item['price']}\nஇருப்பு: $st', style: TextStyle(color: st <= 10 ? Colors.red : const Color(0xFF1B5E20), fontWeight: FontWeight.bold)),
@@ -479,7 +519,7 @@ class _StorePageState extends State<StorePage> {
     );
   }
 
-  // 3. வரவு-செலவு (Ledger) திரை - நிர்வாகி மட்டும்
+  // 3. வரவு-செலவு (Ledger) திரை
   Widget _buildLedgerTab() {
     int inc = 0, exp = 0;
     for (var t in transactions) {
@@ -535,120 +575,153 @@ class _StorePageState extends State<StorePage> {
     );
   }
 
-  // 4. ஆர்டர்கள் மேலாண்மை திரை - நிர்வாகி மட்டும்
+  // 4. ஆர்டர்கள் மேலாண்மை திரை
   Widget _buildOrdersTab() {
-    return Scaffold(
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: const Color(0xFF1B5E20),
-        onPressed: () => _showAddOrderDialog(),
-        child: const Icon(Icons.add, color: Colors.white),
-      ),
-      body: orders.isEmpty
-          ? const Center(child: Text('ஆர்டர்கள் எதுவும் இல்லை'))
-          : ListView.builder(
-              padding: const EdgeInsets.all(10),
-              itemCount: orders.length,
-              itemBuilder: (context, idx) {
-                final ord = orders[idx];
-                final isDelivered = ord['status'] == 'டெலிவரி செய்யப்பட்டது';
-                return Card(
-                  elevation: 2,
-                  margin: const EdgeInsets.only(bottom: 8),
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: isDelivered ? Colors.green[100] : Colors.orange[100],
-                      child: Icon(isDelivered ? Icons.check_circle : Icons.pending, color: isDelivered ? Colors.green : Colors.orange),
-                    ),
-                    title: Text('${ord['customer']} - ${ord['phone']}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                    subtitle: Text('பொருள்: ${ord['product']}\nநிலை: ${ord['status']}'),
-                    trailing: PopupMenuButton(
-                      onSelected: (val) {
-                        setState(() {
-                          if (val == 'delete') {
-                            orders.removeAt(idx);
-                          } else {
-                            ord['status'] = val.toString();
-                          }
-                        });
-                      },
-                      itemBuilder: (c) => [
-                        const PopupMenuItem(value: 'டெலிவரி செய்யப்பட்டது', child: Text('டெலிவரி செய்யப்பட்டது')),
-                        const PopupMenuItem(value: 'நிலுவையில் (Pending)', child: Text('நிலுவையில் (Pending)')),
-                        const PopupMenuItem(value: 'delete', child: Text('நீக்கு', style: TextStyle(color: Colors.red))),
-                      ],
-                    ),
+    return orders.isEmpty
+        ? const Center(child: Text('ஆர்டர்கள் எதுவும் இல்லை'))
+        : ListView.builder(
+            padding: const EdgeInsets.all(10),
+            itemCount: orders.length,
+            itemBuilder: (context, idx) {
+              final ord = orders[idx];
+              final isDelivered = ord['status'] == 'டெலிவரி செய்யப்பட்டது';
+              return Card(
+                elevation: 2,
+                margin: const EdgeInsets.only(bottom: 8),
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: isDelivered ? Colors.green[100] : Colors.orange[100],
+                    child: Icon(isDelivered ? Icons.check_circle : Icons.pending, color: isDelivered ? Colors.green : Colors.orange),
                   ),
-                );
-              },
-            ),
-    );
+                  title: Text('${ord['customer']} - ${ord['phone']}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  subtitle: Text('பொருள்: ${ord['product']}\nநிலை: ${ord['status']}'),
+                  trailing: PopupMenuButton(
+                    onSelected: (val) {
+                      setState(() {
+                        if (val == 'delete') {
+                          orders.removeAt(idx);
+                        } else {
+                          ord['status'] = val.toString();
+                        }
+                      });
+                    },
+                    itemBuilder: (c) => [
+                      const PopupMenuItem(value: 'டெலிவரி செய்யப்பட்டது', child: Text('டெலிவரி செய்யப்பட்டது')),
+                      const PopupMenuItem(value: 'நிலுவையில் (Pending)', child: Text('நிலுவையில் (Pending)')),
+                      const PopupMenuItem(value: 'delete', child: Text('நீக்கு', style: TextStyle(color: Colors.red))),
+                    ],
+                  ),
+                ),
+              );
+            },
+          );
   }
 
-  // பொருள் சேர்க்க/எடிட் செய்ய டயலாக்
+  // பொருள் சேர்க்க / எடிட் செய்யும் போது நேரடி கேலரி / கேமரா படம் தேர்வு
   void _showProductDialog([Map? item]) {
     final n = TextEditingController(text: item != null ? item['name'].toString() : '');
     final s = TextEditingController(text: item != null ? item['spec'].toString() : '');
     final p = TextEditingController(text: item != null ? item['price'].toString() : '');
     final st = TextEditingController(text: item != null ? item['stock'].toString() : '10');
-    final im = TextEditingController(text: item != null ? item['img'].toString() : 'https://images.unsplash.com/photo-1592417817098-8f3d6eb228cc?w=400&q=60');
+
+    String chosenPath = item != null ? item['img'].toString() : '';
+    bool isLocalFile = item != null ? (item['isLocal'] == true) : false;
 
     showDialog(
       context: context,
-      builder: (c) => AlertDialog(
-        title: Text(item == null ? 'புதிய பொருள் சேர்க்க' : 'பொருள் எடிட்'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(controller: n, decoration: const InputDecoration(labelText: 'பொருளின் பெயர்')),
-              TextField(controller: s, decoration: const InputDecoration(labelText: 'விவரம் / அளவு')),
-              TextField(controller: p, decoration: const InputDecoration(labelText: 'விலை (₹)')),
-              TextField(controller: st, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'இருப்பு எண்ணிக்கை')),
-              TextField(controller: im, decoration: const InputDecoration(labelText: 'புகைப்பட URL லிங்க்')),
-            ],
-          ),
-        ),
-        actions: [
-          if (item != null)
-            TextButton(
-              onPressed: () {
-                setState(() => products.remove(item));
-                Navigator.pop(c);
-              },
-              child: const Text('நீக்கு', style: TextStyle(color: Colors.red)),
+      builder: (c) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text(item == null ? 'புதிய பொருள் சேர்க்க' : 'பொருள் எடிட்'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                GestureDetector(
+                  onTap: () async {
+                    final XFile? photo = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 70);
+                    if (photo != null) {
+                      setDialogState(() {
+                        chosenPath = photo.path;
+                        isLocalFile = true;
+                      });
+                    }
+                  },
+                  child: Container(
+                    height: 110,
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: Colors.grey[200],
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.grey.shade400),
+                    ),
+                    child: chosenPath.isNotEmpty
+                        ? ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: isLocalFile
+                                ? Image.file(File(chosenPath), fit: BoxFit.cover)
+                                : Image.network(chosenPath, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.broken_image)),
+                          )
+                        : const Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.add_a_photo, size: 38, color: Colors.grey),
+                              SizedBox(height: 6),
+                              Text('கேலரியிலிருந்து படம் தேர்வு செய்ய தொடவும்', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                            ],
+                          ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(controller: n, decoration: const InputDecoration(labelText: 'பொருளின் பெயர்')),
+                TextField(controller: s, decoration: const InputDecoration(labelText: 'விவரம் / அளவு')),
+                TextField(controller: p, decoration: const InputDecoration(labelText: 'விலை (₹)')),
+                TextField(controller: st, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'இருப்பு எண்ணிக்கை')),
+              ],
             ),
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('ரத்து')),
-          ElevatedButton(
-            onPressed: () {
-              if (n.text.isNotEmpty) {
-                setState(() {
-                  if (item == null) {
-                    products.add({
-                      'name': n.text,
-                      'spec': s.text,
-                      'price': p.text,
-                      'stock': int.tryParse(st.text) ?? 0,
-                      'img': im.text.isNotEmpty ? im.text : 'https://images.unsplash.com/photo-1592417817098-8f3d6eb228cc?w=400&q=60',
-                    });
-                  } else {
-                    item['name'] = n.text;
-                    item['spec'] = s.text;
-                    item['price'] = p.text;
-                    item['stock'] = int.tryParse(st.text) ?? 0;
-                    item['img'] = im.text;
-                  }
-                });
-                Navigator.pop(c);
-              }
-            },
-            child: const Text('சேமி'),
           ),
-        ],
+          actions: [
+            if (item != null)
+              TextButton(
+                onPressed: () {
+                  setState(() => products.remove(item));
+                  Navigator.pop(c);
+                },
+                child: const Text('நீக்கு', style: TextStyle(color: Colors.red)),
+              ),
+            TextButton(onPressed: () => Navigator.pop(c), child: const Text('ரத்து')),
+            ElevatedButton(
+              onPressed: () {
+                if (n.text.isNotEmpty) {
+                  setState(() {
+                    if (item == null) {
+                      products.add({
+                        'name': n.text,
+                        'spec': s.text,
+                        'price': p.text,
+                        'stock': int.tryParse(st.text) ?? 0,
+                        'img': chosenPath.isNotEmpty ? chosenPath : 'https://images.unsplash.com/photo-1592417817098-8f3d6eb228cc?w=400&q=60',
+                        'isLocal': isLocalFile,
+                      });
+                    } else {
+                      item['name'] = n.text;
+                      item['spec'] = s.text;
+                      item['price'] = p.text;
+                      item['stock'] = int.tryParse(st.text) ?? 0;
+                      item['img'] = chosenPath;
+                      item['isLocal'] = isLocalFile;
+                    }
+                  });
+                  Navigator.pop(c);
+                }
+              },
+              child: const Text('சேமி'),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  // வரவு செலவு சேர்க்க டயலாக்
   void _showTxDialog() {
     final t = TextEditingController();
     final a = TextEditingController();
@@ -689,47 +762,6 @@ class _StorePageState extends State<StorePage> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  // மேனுவலாக ஆர்டர் சேர்க்க டயலாக்
-  void _showAddOrderDialog() {
-    final cCtrl = TextEditingController();
-    final pCtrl = TextEditingController();
-    final prCtrl = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('புதிய ஆர்டர் பதிவு'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(controller: cCtrl, decoration: const InputDecoration(labelText: 'விவசாயி பெயர்')),
-            TextField(controller: pCtrl, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'போன் எண்')),
-            TextField(controller: prCtrl, decoration: const InputDecoration(labelText: 'பொருட்கள் விவரம்')),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('ரத்து')),
-          ElevatedButton(
-            onPressed: () {
-              if (cCtrl.text.isNotEmpty) {
-                setState(() {
-                  orders.insert(0, {
-                    'customer': cCtrl.text,
-                    'phone': pCtrl.text,
-                    'product': prCtrl.text,
-                    'status': 'நிலுவையில் (Pending)',
-                  });
-                });
-                Navigator.pop(c);
-              }
-            },
-            child: const Text('சேமி'),
-          ),
-        ],
       ),
     );
   }
