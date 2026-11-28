@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "545646319608",
+    "project_id": "sivaraj-agro-traders",
+    "storage_bucket": "sivaraj-agro-traders.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:545646319608:android:f2182d2485c38b6ce2a80d",
+        "android_client_info": {
+          "package_name": "com.sivarajagrotraders.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCCTvMLnPCR6r7VBMzgyA4XPwzY8rd6fHY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
