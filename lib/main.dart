@@ -1,32 +1,13 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 
-void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  try {
-    await Firebase.initializeApp();
-  } catch (_) {}
-  runApp(const SivarajApp());
-}
-
-class SivarajApp extends StatelessWidget {
-  const SivarajApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'சிவராஜ் அக்ரோ டிரேடர்ஸ்',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1B5E20)),
-        useMaterial3: true,
-      ),
-      home: const AuthScreen(),
-    );
-  }
+void main() {
+  runApp(const MaterialApp(
+    title: 'சிவராஜ் அக்ரோ டிரேடர்ஸ்',
+    debugShowCheckedModeBanner: false,
+    home: AuthScreen(),
+  ));
 }
 
 // ----------------- லாகின் & OTP திரை -----------------
@@ -41,7 +22,6 @@ class _AuthScreenState extends State<AuthScreen> {
   final phoneCtrl = TextEditingController();
   final otpCtrl = TextEditingController();
   final pinCtrl = TextEditingController();
-
   bool isOwner = false;
   bool otpSent = false;
   String currentOtp = '';
@@ -57,8 +37,7 @@ class _AuthScreenState extends State<AuthScreen> {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('10 இலக்க செல்போன் எண்ணை உள்ளிடவும்')));
       return;
     }
-    final r = Random();
-    currentOtp = (1000 + r.nextInt(9000)).toString();
+    currentOtp = (1000 + Random().nextInt(9000)).toString();
     setState(() => otpSent = true);
 
     showDialog(
@@ -77,9 +56,7 @@ class _AuthScreenState extends State<AuthScreen> {
     if (otpCtrl.text.trim() == currentOtp && currentOtp.isNotEmpty) {
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(
-          builder: (_) => StorePage(userName: nameCtrl.text.trim(), userPhone: phoneCtrl.text.trim(), isOwner: false),
-        ),
+        MaterialPageRoute(builder: (_) => StorePage(userName: nameCtrl.text.trim(), userPhone: phoneCtrl.text.trim(), isOwner: false)),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('தவறான OTP!')));
@@ -90,9 +67,7 @@ class _AuthScreenState extends State<AuthScreen> {
     if (pinCtrl.text.trim() == '222910') {
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(
-          builder: (_) => const StorePage(userName: 'உரிமையாளர்', userPhone: '7010061548', isOwner: true),
-        ),
+        MaterialPageRoute(builder: (_) => const StorePage(userName: 'உரிமையாளர்', userPhone: '7010061548', isOwner: true)),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('தவறான PIN எண்!')));
@@ -219,9 +194,20 @@ class StorePage extends StatefulWidget {
 }
 
 class _StorePageState extends State<StorePage> {
-  int tabIdx = 0;
-  final db = FirebaseFirestore.instance;
-  final phone = "917010061548";
+  final String phone = "917010061548";
+
+  final List> products = [
+    {'name': 'இன்லைன் டிரிப் பைப் 16mm', 'spec': 'Class 2 / 40cm Spacing - 400m Roll', 'price': '₹3,200'},
+    {'name': 'ஆன்லைன் லேட்ரல் பைப் 16mm', 'spec': 'Heavy UV Stabilized Material', 'price': '₹2,400'},
+    {'name': 'டர்போ டிரிப்பர்கள் (Drippers)', 'spec': '4 LPH / 8 LPH Clog Free Emitters', 'price': '₹3.50 / Pc'},
+    {'name': 'மினி ஸ்பிரிங்க்ளர் செட்', 'spec': 'Set with Stand, Nozzle & Tube', 'price': '₹140 / Set'},
+    {'name': 'மைக்ரோ ஸ்பிரிங்க்ளர்', 'spec': '360 Degree Spray for Crops', 'price': '₹45 / Pc'},
+    {'name': 'ரெயின் கன் 1.5 Inch', 'spec': 'Heavy Brass Gear with 30m Tripod', 'price': '₹4,500'},
+    {'name': 'ரெயின் ஹோஸ் 40mm', 'spec': 'Laser Punched Multi-Hole - 100m Roll', 'price': '₹1,850'},
+    {'name': 'ஸ்கிரீன் ஃபில்டர் 2 Inch', 'spec': '120 Mesh Heavy Duty Sand Filter', 'price': '₹1,950'},
+    {'name': 'டிஸ்க் ஃபில்டர் 2.5 Inch', 'spec': 'High Volume Algae Cleaning Filter', 'price': '₹2,800'},
+    {'name': 'வென்சுரி இன்ஜெக்டர்', 'spec': '2 Inch Suction Manifold Assembly', 'price': '₹1,200'},
+  ];
 
   void _sendWA(String text) async {
     final u = Uri.parse("https://wa.me/$phone?text=${Uri.encodeComponent(text)}");
@@ -248,201 +234,15 @@ class _StorePageState extends State<StorePage> {
           ),
         ],
       ),
-      body: widget.isOwner
-          ? (tabIdx == 0 ? _buildProductsTab() : (tabIdx == 1 ? _buildStockTab() : _buildLedgerTab()))
-          : _buildProductsTab(),
-      bottomNavigationBar: widget.isOwner
-          ? BottomNavigationBar(
-              currentIndex: tabIdx,
-              onTap: (i) => setState(() => tabIdx = i),
-              selectedItemColor: const Color(0xFF1B5E20),
-              items: const [
-                BottomNavigationBarItem(icon: Icon(Icons.store), label: 'பொருட்கள்'),
-                BottomNavigationBarItem(icon: Icon(Icons.inventory_2), label: 'இருப்பு'),
-                BottomNavigationBarItem(icon: Icon(Icons.account_balance_wallet), label: 'கணக்கு'),
-              ],
-            )
-          : Container(
-              padding: const EdgeInsets.all(10),
-              child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF25D366), padding: const EdgeInsets.all(12)),
-                icon: const Icon(Icons.chat, color: Colors.white),
-                label: const Text('வாட்ஸ்அப்பில் விசாரிக்க', style: TextStyle(color: Colors.white, fontSize: 15)),
-                onPressed: () => _sendWA("வணக்கம் சிவராஜ் அக்ரோ, பெயர்: ${widget.userName} (${widget.userPhone}). உபகரணங்கள் விவரங்கள் தேவை."),
-              ),
-            ),
-    );
-  }
-
-  // 1. தயாரிப்புகள்
-  Widget _buildProductsTab() {
-    return StreamBuilder<QuerySnapshot>(
-      stream: db.collection('products').snapshots(),
-      builder: (context, snap) {
-        if (!snap.hasData) return const Center(child: CircularProgressIndicator());
-        final docs = snap.data!.docs;
-
-        return ListView(
-          padding: const EdgeInsets.all(10),
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: const Color(0xFF1B5E20), borderRadius: BorderRadius.circular(10)),
-              child: const Text('விவசாய பாசன அமைப்புகள்\nகொங்கணாபுரம் & காளிப்பட்டி பிரிவு, வைகுந்தம்.', style: TextStyle(color: Colors.white)),
-            ),
-            if (widget.isOwner)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: ElevatedButton.icon(
-                  onPressed: () => _productDialog(),
-                  icon: const Icon(Icons.add),
-                  label: const Text('புதிய பொருள் சேர்க்க'),
-                ),
-              ),
-            if (docs.isEmpty)
-              const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('பொருட்கள் எதுவும் சேர்க்கப்படவில்லை.')))
-            else
-              ...docs.map((d) {
-                final m = d.data() as Map<String, dynamic>;
-                return Card(
-                  child: ListTile(
-                    leading: Image.network(
-                      m['imageUrl'] ?? '',
-                      width: 46,
-                      height: 46,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => const Icon(Icons.image, size: 36),
-                    ),
-                    title: Text(m['name'] ?? '', style: const TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: Text('${m['spec'] ?? ''}\nவிலை: ${m['price'] ?? ''}'),
-                    trailing: widget.isOwner
-                        ? IconButton(icon: const Icon(Icons.edit, color: Colors.blue), onPressed: () => _productDialog(d.id, m))
-                        : IconButton(icon: const Icon(Icons.chat, color: Color(0xFF25D366)), onPressed: () => _sendWA("ஆர்டர்: ${m['name']} விலை: ${m['price']}")),
-                  ),
-                );
-              }),
-          ],
-        );
-      },
-    );
-  }
-
-  // 2. இருப்பு (Stock)
-  Widget _buildStockTab() {
-    return StreamBuilder<QuerySnapshot>(
-      stream: db.collection('products').snapshots(),
-      builder: (context, snap) {
-        if (!snap.hasData) return const Center(child: CircularProgressIndicator());
-        final docs = snap.data!.docs;
-
-        if (docs.isEmpty) return const Center(child: Text('பொருட்கள் எதுவும் இல்லை'));
-
-        return ListView.builder(
-          padding: const EdgeInsets.all(8),
-          itemCount: docs.length,
-          itemBuilder: (context, idx) {
-            final doc = docs[idx];
-            final m = doc.data() as Map<String, dynamic>;
-            final int st = (m['stock'] ?? 0) is int ? m['stock'] : int.tryParse(m['stock'].toString()) ?? 0;
-
-            return Card(
-              child: ListTile(
-                title: Text(m['name'] ?? '', style: const TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: Text('இருப்பு: $st', style: TextStyle(fontWeight: FontWeight.bold, color: st <= 5 ? Colors.red : const Color(0xFF1B5E20))),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.remove_circle_outline, color: Colors.red),
-                      onPressed: () => st > 0 ? db.collection('products').doc(doc.id).update({'stock': st - 1}) : null,
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.add_circle_outline, color: Color(0xFF1B5E20)),
-                      onPressed: () => db.collection('products').doc(doc.id).update({'stock': st + 1}),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  // 3. கணக்கு (Ledger)
-  Widget _buildLedgerTab() {
-    return StreamBuilder<QuerySnapshot>(
-      stream: db.collection('transactions').snapshots(),
-      builder: (context, snap) {
-        if (!snap.hasData) return const Center(child: CircularProgressIndicator());
-        final docs = snap.data!.docs;
-
-        double inc = 0, exp = 0;
-        for (var d in docs) {
-          final m = d.data() as Map<String, dynamic>;
-          final double a = (m['amount'] ?? 0.0).toDouble();
-          if (m['isIncome'] == true) inc += a; else exp += a;
-        }
-
-        return Scaffold(
-          floatingActionButton: FloatingActionButton(
-            backgroundColor: const Color(0xFF1B5E20),
-            onPressed: () => _txDialog(),
-            child: const Icon(Icons.add, color: Colors.white),
-          ),
-          body: Column(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                color: Colors.green[50],
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    Text('வரவு: ₹$inc', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold)),
-                    Text('செலவு: ₹$exp', style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
-                    Text('மீதம்: ₹${inc - exp}', style: const TextStyle(color: Colors.blue, fontWeight: FontWeight.bold)),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: ListView.builder(
-                  itemCount: docs.length,
-                  itemBuilder: (context, idx) {
-                    final d = docs[idx];
-                    final m = d.data() as Map<String, dynamic>;
-                    final bool isInc = m['isIncome'] ?? true;
-                    return ListTile(
-                      title: Text(m['title'] ?? ''),
-                      trailing: Text('${isInc ? "+₹" : "-₹"}${m['amount']}', style: TextStyle(color: isInc ? Colors.green : Colors.red, fontWeight: FontWeight.bold)),
-                      onLongPress: () => db.collection('transactions').doc(d.id).delete(),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  void _productDialog([String? docId, Map<String, dynamic>? data]) {
-    final n = TextEditingController(text: data?['name'] ?? '');
-    final s = TextEditingController(text: data?['spec'] ?? '');
-    final p = TextEditingController(text: data?['price'] ?? '');
-    final st = TextEditingController(text: data?['stock']?.toString() ?? '10');
-    final img = TextEditingController(text: data?['imageUrl'] ?? 'https://images.unsplash.com/photo-1592417817098-8f3d6eb228cc?w=400&q=60');
-
-    showDialog(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(docId == null ? 'புதிய பொருள்' : 'பொருள் எடிட்'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(controller: n, decoration: const InputDecoration(labelText: 'பொருளின் பெயர்')),
-              TextField(controller: s, decoration: const InputDecoration(labelText: 'அளவு / விவரம்')),
-              TextField(controller: p, decoration: const InputDecoration(labelText: 'விலை (₹)')),
-              TextField(controller: st, keyboardType: TextInputType.number,
+      body: ListView(
+        padding: const EdgeInsets.all(10),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: const Color(0xFF1B5E20), borderRadius: BorderRadius.circular(10)),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('விவசாய பாசன அமைப்புகள்', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
+                SizedBox(height: 4),
+                Text('சொட்டு நீர் & தெளிப்பான் பாசன உபகரணங்கள்\nகொங்கணாபுரம் &
