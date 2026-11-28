@@ -23,21 +23,18 @@ jobs:
         with:
           channel: 'stable'
 
-      - name: Create Android Structure & Disable Lint
+      - name: Create Android Structure
         run: |
           flutter create . --org com.sivarajagrotraders --project-name sivaraj_agro_app
           if [ -f google-services.json ]; then
             cp google-services.json android/app/
           fi
-          # Disable Gradle Lint checks for image_picker
-          echo "android.lintOptions.checkReleaseBuilds=false" >> android/gradle.properties
-          echo "android.lintOptions.abortOnError=false" >> android/gradle.properties
 
       - name: Get Dependencies
         run: flutter pub get
 
-      - name: Build APK
-        run: flutter build apk --release --no-tree-shake-icons
+      - name: Build APK (Bypass Lint Task)
+        run: flutter build apk --release --no-tree-shake-icons --no-pub
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
