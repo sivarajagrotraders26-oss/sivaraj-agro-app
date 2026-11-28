@@ -231,16 +231,12 @@ class _StoreHomeScreenState extends State<StoreHomeScreen> {
 
   void _openWhatsApp(String msg) async {
     final uri = Uri.parse("https://wa.me/$storePhone?text=${Uri.encodeComponent(msg)}");
-    if (await canLaunchUrl(uri)) {
-      launchUrl(uri, mode: LaunchMode.externalApplication);
-    }
+    if (await canLaunchUrl(uri)) launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   void _callStore() async {
     final uri = Uri.parse("tel:+$storePhone");
-    if (await canLaunchUrl(uri)) {
-      launchUrl(uri);
-    }
+    if (await canLaunchUrl(uri)) launchUrl(uri);
   }
 
   @override
@@ -277,7 +273,7 @@ class _StoreHomeScreenState extends State<StoreHomeScreen> {
               selectedItemColor: const Color(0xFF1B5E20),
               items: const [
                 BottomNavigationBarItem(icon: Icon(Icons.store), label: 'பொருட்கள்'),
-                BottomNavigationBarItem(icon: Icon(Icons.inventory_2), label: 'இருப்பு'),
+                BottomNavigationBarItem(icon: Icon(Icons.inventory_2), label: 'இருப்பு (Stock)'),
                 BottomNavigationBarItem(icon: Icon(Icons.account_balance_wallet), label: 'வரவு-செலவு'),
               ],
             )
@@ -369,52 +365,117 @@ class _StoreHomeScreenState extends State<StoreHomeScreen> {
     );
   }
 
+  // --- STOCK TAB WITH DIRECT EDIT AND +/- BUTTONS ---
   Widget _buildStockTab() {
     List<ProductItem> allItems = [];
     categories.forEach((_, list) => allItems.addAll(list));
 
-    return ListView.builder(
-      padding: const EdgeInsets.all(12),
-      itemCount: allItems.length,
-      itemBuilder: (context, idx) {
-        final item = allItems[idx];
-        return Card(
-          elevation: 2,
-          margin: const EdgeInsets.only(bottom: 8),
-          child: ListTile(
-            leading: ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: Image.network(item.imageUrl, width: 45, height: 45, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.image)),
-            ),
-            title: Text(item.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-            subtitle: Text('விலை: ${item.price}', style: const TextStyle(fontSize: 12)),
-            trailing: Text('இருப்பு: ${item.stock}', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: item.stock <= 5 ? Colors.red : const Color(0xFF1B5E20))),
-            onTap: () {
-              final ctrl = TextEditingController(text: item.stock.toString());
-              showDialog(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  title: Text('${item.name} - இருப்பு மாற்றம்'),
-                  content: TextField(controller: ctrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'புதிய இருப்பு எண்ணிக்கை')),
-                  actions: [
-                    TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('ரத்து')),
-                    ElevatedButton(
-                      onPressed: () {
-                        final val = int.tryParse(ctrl.text);
-                        if (val != null) {
-                          setState(() => item.stock = val);
-                          Navigator.pop(ctx);
-                        }
-                      },
-                      child: const Text('சேமி'),
+    return Scaffold(
+      body: ListView.builder(
+        padding: const EdgeInsets.all(12),
+        itemCount: allItems.length,
+        itemBuilder: (context, idx) {
+          final item = allItems[idx];
+          final bool isLowStock = item.stock <= 5;
+          return Card(
+            elevation: 2,
+            margin: const EdgeInsets.only(bottom: 10),
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: Image.network(
+                      item.imageUrl,
+                      width: 50,
+                      height: 50,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => const Icon(Icons.image, size: 40),
                     ),
-                  ],
-                ),
-              );
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(item.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                        Text('விலை: ${item.price}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                        Row(
+                          children: [
+                            Text(
+                              'இருப்பு: ${item.stock}',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                                color: isLowStock ? Colors.red : const Color(0xFF1B5E20),
+                              ),
+                            ),
+                            if (isLowStock)
+                              const Padding(
+                                padding: EdgeInsets.only(left: 6),
+                                child: Text('(குறைந்தது!)', style: TextStyle(color: Colors.red, fontSize: 10, fontWeight: FontWeight.bold)),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  // Quick - Button
+                  IconButton(
+                    icon: const Icon(Icons.remove_circle_outline, color: Colors.redAccent),
+                    onPressed: () {
+                      if (item.stock > 0) {
+                        setState(() => item.stock--);
+                      }
+                    },
+                  ),
+                  // Quick + Button
+                  IconButton(
+                    icon: const Icon(Icons.add_circle_outline, color: Color(0xFF1B5E20)),
+                    onPressed: () {
+                      setState(() => item.stock++);
+                    },
+                  ),
+                  // Direct Value Edit Button
+                  IconButton(
+                    icon: const Icon(Icons.edit, color: Colors.blue, size: 20),
+                    onPressed: () => _showStockEditDialog(item),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _showStockEditDialog(ProductItem item) {
+    final ctrl = TextEditingController(text: item.stock.toString());
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('${item.name} - ஸ்டாக் எடிட்'),
+        content: TextField(
+          controller: ctrl,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(labelText: 'இருப்பு எண்ணிக்கை (Stock)', border: OutlineInputBorder()),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('ரத்து')),
+          ElevatedButton(
+            onPressed: () {
+              final val = int.tryParse(ctrl.text);
+              if (val != null) {
+                setState(() => item.stock = val);
+                Navigator.pop(ctx);
+              }
             },
+            child: const Text('சேமி'),
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 
@@ -571,7 +632,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
               TextField(controller: nCtrl, decoration: const InputDecoration(labelText: 'பொருளின் பெயர்')),
               TextField(controller: sCtrl, decoration: const InputDecoration(labelText: 'அளவு / விவரம்')),
               TextField(controller: pCtrl, decoration: const InputDecoration(labelText: 'விலை (₹)')),
-              TextField(controller: stCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'இருப்பு எண்ணிக்கை')),
+              TextField(controller: stCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'இருப்பு எண்ணிக்கை (Stock)')),
               TextField(controller: imgCtrl, decoration: const InputDecoration(labelText: 'படத்தின் லிங்க் (Image URL)')),
             ],
           ),
@@ -653,7 +714,18 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                               Text(prod.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                               Text(prod.spec, style: const TextStyle(fontSize: 11, color: Colors.black54)),
                               const SizedBox(height: 4),
-                              Text(prod.price, style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1B5E20), fontSize: 14)),
+                              Row(
+                                children: [
+                                  Text(prod.price, style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1B5E20), fontSize: 14)),
+                                  const SizedBox(width: 8),
+                                  if (widget.isAdmin)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(color: Colors.grey[200], borderRadius: BorderRadius.circular(4)),
+                                      child: Text('இருப்பு: ${prod.stock}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                                    ),
+                                ],
+                              ),
                             ],
                           ),
                         ),
