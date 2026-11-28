@@ -23,58 +23,37 @@ class SivarajAgroApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1B5E20)),
         useMaterial3: true,
       ),
-      home: const AuthGateScreen(),
+      home: const AuthGate(),
     );
   }
 }
 
-class AuthGateScreen extends StatefulWidget {
-  const AuthGateScreen({super.key});
+// ----------------- லாகின் திரை -----------------
+class AuthGate extends StatefulWidget {
+  const AuthGate({super.key});
   @override
-  State<AuthGateScreen> createState() => _AuthGateScreenState();
+  State<AuthGate> createState() => _AuthGateState();
 }
 
-class _AuthGateScreenState extends State<AuthGateScreen> {
+class _AuthGateState extends State<AuthGate> {
   final nameCtrl = TextEditingController();
   final phoneCtrl = TextEditingController();
   final pinCtrl = TextEditingController();
-  bool isOwnerTab = false;
+  bool isOwner = false;
 
-  void _loginCustomer() {
-    if (nameCtrl.text.trim().isEmpty || phoneCtrl.text.trim().length < 10) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('பெயர் மற்றும் 10 இலக்க போன் எண்ணை உள்ளிடவும்')),
-      );
-      return;
-    }
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (_) => StoreHomeScreen(
-          userName: nameCtrl.text.trim(),
-          userPhone: phoneCtrl.text.trim(),
-          isOwner: false,
-        ),
-      ),
-    );
-  }
-
-  void _loginOwner() {
-    if (pinCtrl.text.trim() == '222910') {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) => const StoreHomeScreen(
-            userName: 'உரிமையாளர் (Owner)',
-            userPhone: '7010061548',
-            isOwner: true,
-          ),
-        ),
-      );
+  void _loginUser() {
+    if (isOwner) {
+      if (pinCtrl.text.trim() == '222910') {
+        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const MainStorePage(userName: 'நிர்வாகி', userPhone: '7010061548', isOwner: true)));
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('தவறான PIN எண்!')));
+      }
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('தவறான PIN! உங்கள் ரகசிய PIN உள்ளிடவும்')),
-      );
+      if (nameCtrl.text.trim().isNotEmpty && phoneCtrl.text.trim().length >= 10) {
+        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => MainStorePage(userName: nameCtrl.text.trim(), userPhone: phoneCtrl.text.trim(), isOwner: false)));
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('பெயர் மற்றும் 10 இலக்க போன் எண்ணை உள்ளிடவும்')));
+      }
     }
   }
 
@@ -82,82 +61,59 @@ class _AuthGateScreenState extends State<AuthGateScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF4F7F4),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Card(
-              elevation: 3,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const CircleAvatar(
-                      radius: 28,
-                      backgroundColor: Color(0xFFE8F5E9),
-                      child: Icon(Icons.agriculture, size: 34, color: Color(0xFF1B5E20)),
-                    ),
-                    const SizedBox(height: 8),
-                    const Text('சிவராஜ் அக்ரோ டிரேடர்ஸ்', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1B5E20))),
-                    const Text('விவசாய பாசன உபகரணங்கள் & கணக்கு', style: TextStyle(fontSize: 11, color: Colors.grey)),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: !isOwnerTab ? const Color(0xFF1B5E20) : Colors.grey[200],
-                              foregroundColor: !isOwnerTab ? Colors.white : Colors.black87,
-                            ),
-                            onPressed: () => setState(() => isOwnerTab = false),
-                            child: const Text('வாடிக்கையாளர்'),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: isOwnerTab ? const Color(0xFF1B5E20) : Colors.grey[200],
-                              foregroundColor: isOwnerTab ? Colors.white : Colors.black87,
-                            ),
-                            onPressed: () => setState(() => isOwnerTab = true),
-                            child: const Text('கடை நிர்வாகி'),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    if (!isOwnerTab) ...[
-                      TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'உங்கள் பெயர்', border: OutlineInputBorder())),
-                      const SizedBox(height: 10),
-                      TextField(controller: phoneCtrl, keyboardType: TextInputType.phone, maxLength: 10, decoration: const InputDecoration(labelText: 'செல்போன் எண்', border: OutlineInputBorder(), counterText: '')),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 44,
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Card(
+            elevation: 3,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.agriculture, size: 48, color: Color(0xFF1B5E20)),
+                  const SizedBox(height: 8),
+                  const Text('சிவராஜ் அக்ரோ டிரேடர்ஸ்', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1B5E20))),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
                         child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1B5E20)),
-                          onPressed: _loginCustomer,
-                          child: const Text('உள்நுழைக', style: TextStyle(color: Colors.white, fontSize: 15)),
+                          style: ElevatedButton.styleFrom(backgroundColor: !isOwner ? const Color(0xFF1B5E20) : Colors.grey[200], foregroundColor: !isOwner ? Colors.white : Colors.black),
+                          onPressed: () => setState(() => isOwner = false),
+                          child: const Text('வாடிக்கையாளர்'),
                         ),
                       ),
-                    ] else ...[
-                      TextField(controller: pinCtrl, obscureText: true, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'நிர்வாக PIN எண்', border: OutlineInputBorder())),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 44,
+                      const SizedBox(width: 8),
+                      Expanded(
                         child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(backgroundColor: Colors.amber[900]),
-                          onPressed: _loginOwner,
-                          child: const Text('நிர்வாகியாக நுழைக', style: TextStyle(color: Colors.white, fontSize: 15)),
+                          style: ElevatedButton.styleFrom(backgroundColor: isOwner ? const Color(0xFF1B5E20) : Colors.grey[200], foregroundColor: isOwner ? Colors.white : Colors.black),
+                          onPressed: () => setState(() => isOwner = true),
+                          child: const Text('கடை நிர்வாகி'),
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 14),
+                  if (!isOwner) ...[
+                    TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'பெயர்', border: OutlineInputBorder())),
+                    const SizedBox(height: 10),
+                    TextField(controller: phoneCtrl, keyboardType: TextInputType.phone, maxLength: 10, decoration: const InputDecoration(labelText: 'போன் எண்', border: OutlineInputBorder(), counterText: '')),
+                  ] else ...[
+                    TextField(controller: pinCtrl, obscureText: true, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'PIN (222910)', border: OutlineInputBorder())),
                   ],
-                ),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 44,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(backgroundColor: isOwner ? Colors.amber[900] : const Color(0xFF1B5E20)),
+                      onPressed: _loginUser,
+                      child: Text(isOwner ? 'நிர்வாகியாக நுழைக' : 'உள்நுழைக', style: const TextStyle(color: Colors.white)),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -167,239 +123,156 @@ class _AuthGateScreenState extends State<AuthGateScreen> {
   }
 }
 
-class StoreHomeScreen extends StatefulWidget {
+// ----------------- முதன்மைத் திரை -----------------
+class MainStorePage extends StatefulWidget {
   final String userName, userPhone;
   final bool isOwner;
-  const StoreHomeScreen({super.key, required this.userName, required this.userPhone, required this.isOwner});
+  const MainStorePage({super.key, required this.userName, required this.userPhone, required this.isOwner});
 
   @override
-  State<StoreHomeScreen> createState() => _StoreHomeScreenState();
+  State<MainStorePage> createState() => _MainStorePageState();
 }
 
-class _StoreHomeScreenState extends State<StoreHomeScreen> {
-  final String storePhone = "917010061548";
-  int _tabIndex = 0;
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+class _MainStorePageState extends State<MainStorePage> {
+  int tabIdx = 0;
+  final db = FirebaseFirestore.instance;
+  final storePhone = "917010061548";
 
-  void _openWhatsApp(String msg) async {
-    final uri = Uri.parse("https://wa.me/$storePhone?text=${Uri.encodeComponent(msg)}");
-    if (await canLaunchUrl(uri)) launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
-
-  void _callStore() async {
-    final uri = Uri.parse("tel:+$storePhone");
-    if (await canLaunchUrl(uri)) launchUrl(uri);
+  void _sendWhatsApp(String text) async {
+    final u = Uri.parse("https://wa.me/$storePhone?text=${Uri.encodeComponent(text)}");
+    if (await canLaunchUrl(u)) launchUrl(u, mode: LaunchMode.externalApplication);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('சிவராஜ் அக்ரோ டிரேடர்ஸ்', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
-            Text(widget.isOwner ? 'நிர்வாக கணக்கு' : 'வணக்கம், ${widget.userName}', style: const TextStyle(color: Colors.white70, fontSize: 11)),
-          ],
-        ),
+        title: Text(widget.isOwner ? 'நிர்வாக பலகை (Owner)' : 'சிவராஜ் அக்ரோ', style: const TextStyle(color: Colors.white, fontSize: 16)),
         backgroundColor: const Color(0xFF1B5E20),
         actions: [
-          IconButton(icon: const Icon(Icons.phone, color: Colors.white), onPressed: _callStore),
-          IconButton(icon: const Icon(Icons.logout, color: Colors.white), onPressed: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const AuthGateScreen()))),
+          IconButton(
+            icon: const Icon(Icons.phone, color: Colors.white),
+            onPressed: () async {
+              final u = Uri.parse("tel:+$storePhone");
+              if (await canLaunchUrl(u)) launchUrl(u);
+            },
+          ),
+          IconButton(icon: const Icon(Icons.logout, color: Colors.white), onPressed: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const AuthGate()))),
         ],
       ),
       body: widget.isOwner
-          ? IndexedStack(
-              index: _tabIndex,
-              children: [
-                _buildProductsTab(),
-                _buildStockTab(),
-                _buildCashbookTab(),
-              ],
-            )
+          ? (tabIdx == 0 ? _buildProductsTab() : (tabIdx == 1 ? _buildStockTab() : _buildLedgerTab()))
           : _buildProductsTab(),
       bottomNavigationBar: widget.isOwner
           ? BottomNavigationBar(
-              currentIndex: _tabIndex,
-              onTap: (i) => setState(() => _tabIndex = i),
+              currentIndex: tabIdx,
+              onTap: (i) => setState(() => tabIdx = i),
               selectedItemColor: const Color(0xFF1B5E20),
               items: const [
                 BottomNavigationBarItem(icon: Icon(Icons.store), label: 'பொருட்கள்'),
                 BottomNavigationBarItem(icon: Icon(Icons.inventory_2), label: 'இருப்பு'),
-                BottomNavigationBarItem(icon: Icon(Icons.account_balance_wallet), label: 'வரவு-செலவு'),
+                BottomNavigationBarItem(icon: Icon(Icons.account_balance_wallet), label: 'கணக்கு'),
               ],
             )
           : Container(
-              padding: const EdgeInsets.all(12),
-              color: Colors.white,
+              padding: const EdgeInsets.all(10),
               child: ElevatedButton.icon(
-                onPressed: () => _openWhatsApp("வணக்கம் சிவராஜ் அக்ரோ, எனது பெயர் ${widget.userName}. பாசன உபகரணங்கள் விவரங்கள் தேவை."),
+                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF25D366), padding: const EdgeInsets.all(12)),
                 icon: const Icon(Icons.chat, color: Colors.white),
-                label: const Text('வாட்ஸ்அப்பில் விசாரிக்க', style: TextStyle(color: Colors.white, fontSize: 15)),
-                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF25D366), padding: const EdgeInsets.symmetric(vertical: 14)),
+                label: const Text('வாட்ஸ்அப்பில் விசாரிக்க', style: TextStyle(color: Colors.white)),
+                onPressed: () => _sendWhatsApp("வணக்கம் சிவராஜ் அக்ரோ, எனது பெயர் ${widget.userName}. விவரங்கள் தேவை."),
               ),
             ),
     );
   }
 
+  // தயாரிப்புப் பிரிவு
   Widget _buildProductsTab() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: const Color(0xFF1B5E20), borderRadius: BorderRadius.circular(12)),
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('விவசாய பாசன அமைப்புகள்', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
-                SizedBox(height: 4),
-                Text('சொட்டு நீர் & தெளிப்பான் பாசன உபகரணங்கள்\nகொங்கணாபுரம் & காளிப்பட்டி பிரிவு, வைகுந்தம்.', style: TextStyle(color: Colors.white70, fontSize: 11)),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          const Text('பாசன உபகரணப் பிரிவுகள்', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 10),
-          GridView.count(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisCount: 2,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            children: [
-              _buildCategoryBtn('சொட்டு நீர் பாசனம்', Icons.water_drop),
-              _buildCategoryBtn('தெளிப்பான் பாசனம்', Icons.shower),
-              _buildCategoryBtn('ரெயின் கன் & ஹோஸ்', Icons.grain),
-              _buildCategoryBtn('வால்வுகள் & ஃபில்டர்', Icons.filter_alt),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+    return StreamBuilder<QuerySnapshot>(
+      stream: db.collection('products').snapshots(),
+      builder: (context, snap) {
+        if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+        final docs = snap.data!.docs;
 
-  Widget _buildCategoryBtn(String title, IconData icon) {
-    return InkWell(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => CategoryDetailScreen(
-              categoryName: title,
-              isAdmin: widget.isOwner,
-              onOrder: (name, price) {
-                _openWhatsApp("வணக்கம் சிவராஜ் அக்ரோ, வாடிக்கையாளர்: ${widget.userName} (${widget.userPhone}). ஆர்டர்: $name விலை: $price");
-              },
+        return ListView(
+          padding: const EdgeInsets.all(10),
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: const Color(0xFF1B5E20), borderRadius: BorderRadius.circular(10)),
+              child: const Text('விவசாய பாசன அமைப்புகள்\nகொங்கணாபுரம் & காளிப்பட்டி பிரிவு, வைகுந்தம்.', style: TextStyle(color: Colors.white)),
             ),
-          ),
+            if (widget.isOwner)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: ElevatedButton.icon(
+                  onPressed: () => _editProductDialog(),
+                  icon: const Icon(Icons.add),
+                  label: const Text('புதிய பொருள் சேர்க்க'),
+                ),
+              ),
+            const SizedBox(height: 10),
+            if (docs.isEmpty)
+              const Center(child: Padding(padding: EdgeInsets.all(20), child: Text('பொருட்கள் எதுவும் இல்லை. மேலே உள்ள பட்டனைத் தொட்டு சேர்க்கவும்.')))
+            else
+              ...docs.map((d) {
+                final m = d.data() as Map<String, dynamic>;
+                return Card(
+                  child: ListTile(
+                    leading: Image.network(
+                      m['imageUrl'] ?? '',
+                      width: 48,
+                      height: 48,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => const Icon(Icons.image, size: 36),
+                    ),
+                    title: Text(m['name'] ?? '', style: const TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: Text('${m['spec'] ?? ''}\nவிலை: ${m['price'] ?? ''}'),
+                    trailing: widget.isOwner
+                        ? IconButton(icon: const Icon(Icons.edit, color: Colors.blue), onPressed: () => _editProductDialog(d.id, m))
+                        : IconButton(
+                            icon: const Icon(Icons.chat, color: Color(0xFF25D366)),
+                            onPressed: () => _sendWhatsApp("வணக்கம், வாடிக்கையாளர்: ${widget.userName} (${widget.userPhone}). பொருள்: ${m['name']} விலை: ${m['price']}"),
+                          ),
+                  ),
+                );
+              }),
+          ],
         );
       },
-      child: Card(
-        color: Colors.white,
-        elevation: 2,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            CircleAvatar(backgroundColor: Colors.green[50], radius: 24, child: Icon(icon, color: const Color(0xFF1B5E20), size: 26)),
-            const SizedBox(height: 6),
-            Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12), textAlign: TextAlign.center),
-          ],
-        ),
-      ),
     );
   }
 
+  // இருப்பு (Stock) திரை
   Widget _buildStockTab() {
     return StreamBuilder<QuerySnapshot>(
-      stream: _firestore.collection('products').snapshots(),
-      builder: (context, snapshot) {
-        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-        final docs = snapshot.data!.docs;
-
-        if (docs.isEmpty) {
-          return const Center(child: Text('பொருட்கள் எதுவும் சேர்க்கப்படவில்லை.'));
-        }
+      stream: db.collection('products').snapshots(),
+      builder: (context, snap) {
+        if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+        final docs = snap.data!.docs;
 
         return ListView.builder(
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(8),
           itemCount: docs.length,
           itemBuilder: (context, idx) {
             final doc = docs[idx];
-            final data = doc.data() as Map<String, dynamic>;
-            final int stock = (data['stock'] ?? 0) is int ? data['stock'] : int.tryParse(data['stock'].toString()) ?? 0;
+            final m = doc.data() as Map<String, dynamic>;
+            final int st = (m['stock'] ?? 0) is int ? m['stock'] : int.tryParse(m['stock'].toString()) ?? 0;
 
             return Card(
-              elevation: 2,
-              margin: const EdgeInsets.only(bottom: 8),
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: Row(
+              child: ListTile(
+                title: Text(m['name'] ?? '', style: const TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: Text('இருப்பு: $st', style: TextStyle(fontWeight: FontWeight.bold, color: st <= 5 ? Colors.red : const Color(0xFF1B5E20))),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: Image.network(
-                        data['imageUrl'] ?? '',
-                        width: 45,
-                        height: 45,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const Icon(Icons.image, size: 36),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(data['name'] ?? '', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                          Text('விலை: ${data['price'] ?? ''}', style: const TextStyle(fontSize: 11, color: Colors.black54)),
-                          Text('இருப்பு: $stock', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: stock <= 5 ? Colors.red : const Color(0xFF1B5E20))),
-                        ],
-                      ),
+                    IconButton(
+                      icon: const Icon(Icons.remove_circle_outline, color: Colors.red),
+                      onPressed: () => st > 0 ? db.collection('products').doc(doc.id).update({'stock': st - 1}) : null,
                     ),
                     IconButton(
-                      icon: const Icon(Icons.remove_circle_outline, color: Colors.redAccent, size: 22),
-                      onPressed: () {
-                        if (stock > 0) {
-                          _firestore.collection('products').doc(doc.id).update({'stock': stock - 1});
-                        }
-                      },
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.add_circle_outline, color: Color(0xFF1B5E20), size: 22),
-                      onPressed: () {
-                        _firestore.collection('products').doc(doc.id).update({'stock': stock + 1});
-                      },
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.edit, color: Colors.blue, size: 18),
-                      onPressed: () {
-                        final ctrl = TextEditingController(text: stock.toString());
-                        showDialog(
-                          context: context,
-                          builder: (ctx) => AlertDialog(
-                            title: Text('${data['name']} - இருப்பு மாற்றம்'),
-                            content: TextField(controller: ctrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'புதிய இருப்பு')),
-                            actions: [
-                              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('ரத்து')),
-                              ElevatedButton(
-                                onPressed: () {
-                                  final val = int.tryParse(ctrl.text);
-                                  if (val != null) {
-                                    _firestore.collection('products').doc(doc.id).update({'stock': val});
-                                    Navigator.pop(ctx);
-                                  }
-                                },
-                                child: const Text('சேமி'),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
+                      icon: const Icon(Icons.add_circle_outline, color: Color(0xFF1B5E20)),
+                      onPressed: () => db.collection('products').doc(doc.id).update({'stock': st + 1}),
                     ),
                   ],
                 ),
@@ -411,29 +284,25 @@ class _StoreHomeScreenState extends State<StoreHomeScreen> {
     );
   }
 
-  Widget _buildCashbookTab() {
+  // கணக்கு (Ledger) திரை
+  Widget _buildLedgerTab() {
     return StreamBuilder<QuerySnapshot>(
-      stream: _firestore.collection('transactions').snapshots(),
-      builder: (context, snapshot) {
-        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-        final docs = snapshot.data!.docs;
+      stream: db.collection('transactions').snapshots(),
+      builder: (context, snap) {
+        if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+        final docs = snap.data!.docs;
 
         double inc = 0, exp = 0;
         for (var d in docs) {
-          final data = d.data() as Map<String, dynamic>;
-          final double amt = (data['amount'] ?? 0.0).toDouble();
-          if (data['isIncome'] == true) {
-            inc += amt;
-          } else {
-            exp += amt;
-          }
+          final m = d.data() as Map<String, dynamic>;
+          final double a = (m['amount'] ?? 0.0).toDouble();
+          if (m['isIncome'] == true) inc += a; else exp += a;
         }
-        double bal = inc - exp;
 
         return Scaffold(
           floatingActionButton: FloatingActionButton(
-            onPressed: () => _openTxDialog(),
             backgroundColor: const Color(0xFF1B5E20),
+            onPressed: () => _editTxDialog(),
             child: const Icon(Icons.add, color: Colors.white),
           ),
           body: Column(
@@ -444,42 +313,26 @@ class _StoreHomeScreenState extends State<StoreHomeScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    Column(children: [const Text('வரவு', style: TextStyle(fontSize: 11)), Text('₹${inc.toStringAsFixed(0)}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.green))]),
-                    Column(children: [const Text('செலவு', style: TextStyle(fontSize: 11)), Text('₹${exp.toStringAsFixed(0)}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.red))]),
-                    Column(children: [const Text('இருப்பு', style: TextStyle(fontSize: 11)), Text('₹${bal.toStringAsFixed(0)}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.blue))]),
+                    Text('வரவு: ₹$inc', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold)),
+                    Text('செலவு: ₹$exp', style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+                    Text('மீதம்: ₹${inc - exp}', style: const TextStyle(color: Colors.blue, fontWeight: FontWeight.bold)),
                   ],
                 ),
               ),
               Expanded(
-                child: docs.isEmpty
-                    ? const Center(child: Text('பதிவுகள் எதுவும் இல்லை'))
-                    : ListView.builder(
-                        padding: const EdgeInsets.all(8),
-                        itemCount: docs.length,
-                        itemBuilder: (context, idx) {
-                          final doc = docs[idx];
-                          final tx = doc.data() as Map<String, dynamic>;
-                          final bool isIncome = tx['isIncome'] ?? true;
-                          final double amt = (tx['amount'] ?? 0.0).toDouble();
-
-                          return Card(
-                            child: ListTile(
-                              title: Text(tx['title'] ?? '', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                              subtitle: Text('₹${amt.toStringAsFixed(0)}'),
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(isIncome ? '+ வரவு' : '- செலவு', style: TextStyle(fontWeight: FontWeight.bold, color: isIncome ? Colors.green : Colors.red)),
-                                  IconButton(
-                                    icon: const Icon(Icons.edit, color: Colors.blue, size: 18),
-                                    onPressed: () => _openTxDialog(doc.id, tx),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      ),
+                child: ListView.builder(
+                  itemCount: docs.length,
+                  itemBuilder: (context, idx) {
+                    final d = docs[idx];
+                    final m = d.data() as Map<String, dynamic>;
+                    final bool isInc = m['isIncome'] ?? true;
+                    return ListTile(
+                      title: Text(m['title'] ?? ''),
+                      trailing: Text('${isInc ? "+₹" : "-₹"}${m['amount']}', style: TextStyle(color: isInc ? Colors.green : Colors.red, fontWeight: FontWeight.bold)),
+                      onLongPress: () => db.collection('transactions').doc(d.id).delete(),
+                    );
+                  },
+                ),
               ),
             ],
           ),
@@ -488,49 +341,89 @@ class _StoreHomeScreenState extends State<StoreHomeScreen> {
     );
   }
 
-  void _openTxDialog([String? docId, Map<String, dynamic>? data]) {
-    final tCtrl = TextEditingController(text: data?['title'] ?? '');
-    final aCtrl = TextEditingController(text: data != null ? data['amount'].toString() : '');
-    bool isInc = data?['isIncome'] ?? true;
+  void _editProductDialog([String? docId, Map<String, dynamic>? data]) {
+    final n = TextEditingController(text: data?['name'] ?? '');
+    final s = TextEditingController(text: data?['spec'] ?? '');
+    final p = TextEditingController(text: data?['price'] ?? '');
+    final st = TextEditingController(text: data?['stock']?.toString() ?? '10');
+    final img = TextEditingController(text: data?['imageUrl'] ?? 'https://images.unsplash.com/photo-1592417817098-8f3d6eb228cc?w=400&q=60');
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(docId == null ? 'புதிய பொருள்' : 'பொருள் எடிட்'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: n, decoration: const InputDecoration(labelText: 'பொருளின் பெயர்')),
+              TextField(controller: s, decoration: const InputDecoration(labelText: 'அளவு / விவரம்')),
+              TextField(controller: p, decoration: const InputDecoration(labelText: 'விலை (₹)')),
+              TextField(controller: st, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'இருப்பு (Stock)')),
+              TextField(controller: img, decoration: const InputDecoration(labelText: 'படத்தின் URL')),
+            ],
+          ),
+        ),
+        actions: [
+          if (docId != null)
+            TextButton(
+              onPressed: () {
+                db.collection('products').doc(docId).delete();
+                Navigator.pop(ctx);
+              },
+              child: const Text('நீக்கு', style: TextStyle(color: Colors.red)),
+            ),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('ரத்து')),
+          ElevatedButton(
+            onPressed: () {
+              if (n.text.isNotEmpty) {
+                final payload = {'name': n.text, 'spec': s.text, 'price': p.text, 'stock': int.tryParse(st.text) ?? 0, 'imageUrl': img.text};
+                if (docId == null) {
+                  db.collection('products').add(payload);
+                } else {
+                  db.collection('products').doc(docId).update(payload);
+                }
+                Navigator.pop(ctx);
+              }
+            },
+            child: const Text('சேமி'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _editTxDialog() {
+    final t = TextEditingController();
+    final a = TextEditingController();
+    bool isInc = true;
 
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (context, setDState) => AlertDialog(
-          title: Text(docId == null ? 'புதிய வரவு/செலவு' : 'எடிட் பதிவு'),
+        builder: (context, setD) => AlertDialog(
+          title: const Text('புதிய வரவு/செலவு'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Row(
                 children: [
-                  ChoiceChip(label: const Text('வரவு'), selected: isInc, onSelected: (v) => setDState(() => isInc = true)),
+                  ChoiceChip(label: const Text('வரவு'), selected: isInc, onSelected: (_) => setD(() => isInc = true)),
                   const SizedBox(width: 8),
-                  ChoiceChip(label: const Text('செலவு'), selected: !isInc, onSelected: (v) => setDState(() => isInc = false)),
+                  ChoiceChip(label: const Text('செலவு'), selected: !isInc, onSelected: (_) => setD(() => isInc = false)),
                 ],
               ),
-              TextField(controller: tCtrl, decoration: const InputDecoration(labelText: 'விவரம்')),
-              TextField(controller: aCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'தொகை (₹)')),
+              TextField(controller: t, decoration: const InputDecoration(labelText: 'விவரம்')),
+              TextField(controller: a, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'தொகை')),
             ],
           ),
           actions: [
-            if (docId != null)
-              TextButton(
-                onPressed: () {
-                  _firestore.collection('transactions').doc(docId).delete();
-                  Navigator.pop(ctx);
-                },
-                child: const Text('நீக்கு', style: TextStyle(color: Colors.red)),
-              ),
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('ரத்து')),
             ElevatedButton(
               onPressed: () {
-                final amt = double.tryParse(aCtrl.text);
-                if (tCtrl.text.isNotEmpty && amt != null) {
-                  if (docId == null) {
-                    _firestore.collection('transactions').add({'title': tCtrl.text, 'amount': amt, 'isIncome': isInc});
-                  } else {
-                    _firestore.collection('transactions').doc(docId).update({'title': tCtrl.text, 'amount': amt, 'isIncome': isInc});
-                  }
+                final val = double.tryParse(a.text);
+                if (t.text.isNotEmpty && val != null) {
+                  db.collection('transactions').add({'title': t.text, 'amount': val, 'isIncome': isInc});
                   Navigator.pop(ctx);
                 }
               },
@@ -542,29 +435,3 @@ class _StoreHomeScreenState extends State<StoreHomeScreen> {
     );
   }
 }
-
-class CategoryDetailScreen extends StatefulWidget {
-  final String categoryName;
-  final bool isAdmin;
-  final Function(String, String) onOrder;
-
-  const CategoryDetailScreen({
-    super.key,
-    required this.categoryName,
-    required this.isAdmin,
-    required this.onOrder,
-  });
-
-  @override
-  State<CategoryDetailScreen> createState() => _CategoryDetailScreenState();
-}
-
-class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-
-  void _openProductDialog([String? docId, Map<String, dynamic>? data]) {
-    final nCtrl = TextEditingController(text: data?['name'] ?? '');
-    final sCtrl = TextEditingController(text: data?['spec'] ?? '');
-    final pCtrl = TextEditingController(text: data?['price'] ?? '');
-    final stCtrl = TextEditingController(text: data?['stock'] != null ? data!['stock'].toString() : '10');
-    
