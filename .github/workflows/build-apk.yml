@@ -39,6 +39,25 @@ jobs:
             cp google-services.json android/app/
           fi
 
+      - name: Configure Android SDK 36
+        run: |
+          cat << 'EOF' >> android/build.gradle.kts
+
+          subprojects {
+              plugins.withId("com.android.library") {
+                  extensions.configure<com.android.build.api.dsl.LibraryExtension> {
+                      compileSdk = 36
+                  }
+              }
+
+              plugins.withId("com.android.application") {
+                  extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
+                      compileSdk = 36
+                  }
+              }
+          }
+          EOF
+
       - name: Get Dependencies
         run: flutter pub get
 
