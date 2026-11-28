@@ -28,15 +28,35 @@ jobs:
       - name: Setup Android Project
         run: |
           rm -rf android
-
           flutter create . \
             --org com.sivarajagrotraders \
             --project-name sivaraj_agro_app \
             --platforms=android
 
           mkdir -p android/app
-
           cp google-services.json android/app/google-services.json
+
+      - name: Fix Firebase Application ID
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          p = Path("android/app/build.gradle.kts")
+          s = p.read_text()
+
+          s, count = re.subn(
+              r'applicationId\s*=\s*"[^"]+"',
+              'applicationId = "com.sivarajagrotraders.app"',
+              s,
+              count=1
+          )
+
+          if count != 1:
+              raise SystemExit("Application ID not found")
+
+          p.write_text(s)
+          PY
 
       - name: Configure Firebase Gradle Plugin
         run: |
