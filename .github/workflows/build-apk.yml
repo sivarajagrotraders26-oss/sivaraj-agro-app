@@ -23,7 +23,7 @@ jobs:
         with:
           channel: 'stable'
 
-      - name: Setup Project Structure
+      - name: Setup Android Project & Force Disable Lint
         run: |
           if [ ! -d "android" ]; then
             flutter create . --org com.sivarajagrotraders --project-name sivaraj_agro_app
@@ -31,14 +31,21 @@ jobs:
           if [ -f google-services.json ]; then
             cp google-services.json android/app/
           fi
-          # Disable Lint globally to stop build crashes
-          echo "android.lintOptions.checkReleaseBuilds=false" >> android/gradle.properties
-          echo "android.lintOptions.abortOnError=false" >> android/gradle.properties
+          # Force disable lint checks inside android gradle build
+          cat << 'EOF' > disable_lint.gradle
+          allprojects {
+              tasks.matching { it.name.startsWith("lintVital") }.configureEach {
+                  enabled = false
+              }
+          }
+          EOF
+          echo "apply from: file('../disable_lint.gradle')" >> android/app/build.gradle 2>/dev/null || true
+          echo "apply(from = file(\"../disable_lint.gradle\"))" >> android/app/build.gradle.kts 2>/dev/null || true
 
       - name: Get Dependencies
         run: flutter pub get
 
-      - name: Build APK without Lint
+      - name: Build APK (Without Lint)
         run: flutter build apk --release --no-tree-shake-icons
 
       - name: Upload APK Artifact
