@@ -23,7 +23,7 @@ jobs:
         with:
           channel: 'stable'
 
-      - name: Setup Fresh Android Project & Override Sdk
+      - name: Setup Fresh Android Project & Set SDK 36
         run: |
           rm -rf android
           flutter create . --org com.sivarajagrotraders --project-name sivaraj_agro_app
@@ -31,21 +31,20 @@ jobs:
             cp google-services.json android/app/
           fi
           
-          # Force compileSdk and targetSdk to 36 inside build.gradle.kts
-          APP_GRADLE="android/app/build.gradle.kts"
-          if [ -f "$APP_GRADLE" ]; then
-            sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/g' "$APP_GRADLE"
-            sed -i 's/targetSdk = flutter.targetSdkVersion/targetSdk = 36/g' "$APP_GRADLE"
-            cat << 'EOF' >> "$APP_GRADLE"
-          
-          tasks.withType<com.android.build.gradle.internal.tasks.CheckAarMetadataWorkAction>().configureEach {
-              enabled = false
-          }
-          tasks.matching { it.name.contains("AarMetadata") }.configureEach {
-              enabled = false
+          # Force compileSdk 36 on app and all plugins cleanly
+          echo "" >> android/build.gradle.kts
+          cat << 'EOF' >> android/build.gradle.kts
+          subprojects {
+              afterEvaluate {
+                  if (project.hasProperty("android")) {
+                      val androidExt = project.extensions.findByName("android")
+                      if (androidExt is com.android.build.gradle.BaseExtension) {
+                          androidExt.compileSdkVersion(36)
+                      }
+                  }
+              }
           }
           EOF
-          fi
 
       - name: Get Dependencies
         run: flutter pub get
