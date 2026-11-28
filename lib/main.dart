@@ -41,7 +41,6 @@ class _StoreHomeScreenState extends State<StoreHomeScreen> {
   final String ownerPhone = "917010061548";
   bool isAdminMode = false;
 
-  // இயல்புநிலை பாசனப் பொருட்கள் பட்டியல்
   Map<String, List<ProductItem>> categories = {
     'சொட்டு நீர் பாசனம்': [
       ProductItem(name: 'Kothari Inline Drip Pipe 16mm', spec: 'Class 2 / 40cm Spacing (400m Roll)', price: '₹3,200'),
@@ -362,7 +361,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                 return ListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   title: Text(prod.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                  subtitle: Text(prod.spec, style: const TextStyle(fontSize: 12, color: Colors.black84)),
+                  subtitle: Text(prod.spec, style: const TextStyle(fontSize: 12, color: Colors.black87)),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
