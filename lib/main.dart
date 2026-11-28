@@ -194,7 +194,7 @@ class _AuthGateScreenState extends State<AuthGateScreen> {
                         keyboardType: TextInputType.number,
                         decoration: const InputDecoration(
                           prefixIcon: Icon(Icons.lock),
-                          labelText: 'நிர்வாக PIN எண் (1234)',
+                          labelText: 'நிர்வாக PIN எண் (222910)',
                           border: OutlineInputBorder(),
                         ),
                       ),
