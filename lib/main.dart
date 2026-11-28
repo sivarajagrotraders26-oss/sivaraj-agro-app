@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:image_picker/image_picker.dart';
+import 'package:file_picker/file_picker.dart';
 
 void main() {
   runApp(const MaterialApp(
@@ -198,10 +198,8 @@ class StorePage extends StatefulWidget {
 class _StorePageState extends State<StorePage> {
   int tabIdx = 0;
   final phone = "917010061548";
-  final ImagePicker _picker = ImagePicker();
   String? profileImagePath;
 
-  // பொருட்கள் பட்டியல் (உள்ளூர் கோப்பு பாதை அல்லது இணைய இணைப்பு இரண்டும் ஆதரிக்கும்)
   final products = [
     {
       'name': 'இன்லைன் டிரிப் பைப் 16mm',
@@ -268,12 +266,11 @@ class _StorePageState extends State<StorePage> {
     if (await canLaunchUrl(u)) launchUrl(u, mode: LaunchMode.externalApplication);
   }
 
-  // கேலரியிலிருந்து சுயவிவரப் படம் (Profile Image) மாற்றுதல்
   Future<void> _pickProfileImage() async {
-    final XFile? file = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 70);
-    if (file != null) {
+    final res = await FilePicker.platform.pickFiles(type: FileType.image);
+    if (res != null && res.files.single.path != null) {
       setState(() {
-        profileImagePath = file.path;
+        profileImagePath = res.files.single.path;
       });
     }
   }
@@ -358,12 +355,11 @@ class _StorePageState extends State<StorePage> {
     );
   }
 
-  // 1. தயாரிப்புகள் பட்டியல் & சுயவிவரப் பகுதி (Profile Section)
+  // 1. தயாரிப்புகள் பட்டியல் & Profile கார்டு
   Widget _buildProductsTab() {
     return ListView(
       padding: const EdgeInsets.all(10),
       children: [
-        // சுயவிவர அட்டை (Profile & Banner Card)
         Card(
           elevation: 2,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -376,31 +372,30 @@ class _StorePageState extends State<StorePage> {
                   child: Stack(
                     children: [
                       CircleAvatar(
-                        radius: 30,
+                        radius: 28,
                         backgroundColor: const Color(0xFFE8F5E9),
                         backgroundImage: profileImagePath != null ? FileImage(File(profileImagePath!)) : null,
-                        child: profileImagePath == null ? const Icon(Icons.person, size: 36, color: Color(0xFF1B5E20)) : null,
+                        child: profileImagePath == null ? const Icon(Icons.person, size: 34, color: Color(0xFF1B5E20)) : null,
                       ),
-                      Positioned(
+                      const Positioned(
                         bottom: 0,
                         right: 0,
                         child: CircleAvatar(
-                          radius: 11,
-                          backgroundColor: const Color(0xFF1B5E20),
-                          child: const Icon(Icons.camera_alt, size: 12, color: Colors.white),
+                          radius: 10,
+                          backgroundColor: Color(0xFF1B5E20),
+                          child: Icon(Icons.camera_alt, size: 11, color: Colors.white),
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(widget.userName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                      Text(widget.userName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                       Text(widget.isOwner ? 'கடை நிர்வாகி (Salem)' : 'விவசாயி (${widget.userPhone})', style: const TextStyle(color: Colors.grey, fontSize: 12)),
-                      const SizedBox(height: 2),
                       const Text('கொங்கணாபுரம் & வைகுந்தம்', style: TextStyle(color: Color(0xFF1B5E20), fontSize: 11, fontWeight: FontWeight.bold)),
                     ],
                   ),
@@ -409,14 +404,14 @@ class _StorePageState extends State<StorePage> {
             ),
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         if (widget.isOwner)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: ElevatedButton.icon(
               style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1B5E20)),
               onPressed: () => _showProductDialog(),
-              icon: const Icon(Icons.add_a_photo, color: Colors.white),
+              icon: const Icon(Icons.add_photo_alternate, color: Colors.white),
               label: const Text('புதிய பொருள் சேர்க்க (கேலரி படம்)', style: TextStyle(color: Colors.white)),
             ),
           ),
@@ -479,7 +474,7 @@ class _StorePageState extends State<StorePage> {
     );
   }
 
-  // 2. இருப்பு (Stock) திரை
+  // 2. இருப்பு (Stock)
   Widget _buildStockTab() {
     return ListView.builder(
       padding: const EdgeInsets.all(10),
@@ -519,7 +514,7 @@ class _StorePageState extends State<StorePage> {
     );
   }
 
-  // 3. வரவு-செலவு (Ledger) திரை
+  // 3. வரவு-செலவு (Ledger)
   Widget _buildLedgerTab() {
     int inc = 0, exp = 0;
     for (var t in transactions) {
@@ -575,7 +570,7 @@ class _StorePageState extends State<StorePage> {
     );
   }
 
-  // 4. ஆர்டர்கள் மேலாண்மை திரை
+  // 4. ஆர்டர்கள் மேலாண்மை
   Widget _buildOrdersTab() {
     return orders.isEmpty
         ? const Center(child: Text('ஆர்டர்கள் எதுவும் இல்லை'))
@@ -617,7 +612,6 @@ class _StorePageState extends State<StorePage> {
           );
   }
 
-  // பொருள் சேர்க்க / எடிட் செய்யும் போது நேரடி கேலரி / கேமரா படம் தேர்வு
   void _showProductDialog([Map? item]) {
     final n = TextEditingController(text: item != null ? item['name'].toString() : '');
     final s = TextEditingController(text: item != null ? item['spec'].toString() : '');
@@ -638,16 +632,16 @@ class _StorePageState extends State<StorePage> {
               children: [
                 GestureDetector(
                   onTap: () async {
-                    final XFile? photo = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 70);
-                    if (photo != null) {
+                    final res = await FilePicker.platform.pickFiles(type: FileType.image);
+                    if (res != null && res.files.single.path != null) {
                       setDialogState(() {
-                        chosenPath = photo.path;
+                        chosenPath = res.files.single.path!;
                         isLocalFile = true;
                       });
                     }
                   },
                   child: Container(
-                    height: 110,
+                    height: 100,
                     width: double.infinity,
                     decoration: BoxDecoration(
                       color: Colors.grey[200],
@@ -664,14 +658,14 @@ class _StorePageState extends State<StorePage> {
                         : const Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.add_a_photo, size: 38, color: Colors.grey),
-                              SizedBox(height: 6),
+                              Icon(Icons.add_photo_alternate, size: 36, color: Colors.grey),
+                              SizedBox(height: 4),
                               Text('கேலரியிலிருந்து படம் தேர்வு செய்ய தொடவும்', style: TextStyle(fontSize: 11, color: Colors.grey)),
                             ],
                           ),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 TextField(controller: n, decoration: const InputDecoration(labelText: 'பொருளின் பெயர்')),
                 TextField(controller: s, decoration: const InputDecoration(labelText: 'விவரம் / அளவு')),
                 TextField(controller: p, decoration: const InputDecoration(labelText: 'விலை (₹)')),
