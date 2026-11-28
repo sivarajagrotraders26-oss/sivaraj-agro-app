@@ -196,7 +196,7 @@ class StorePage extends StatefulWidget {
 class _StorePageState extends State<StorePage> {
   final String phone = "917010061548";
 
-  final List> products = [
+  final products = [
     {'name': 'இன்லைன் டிரிப் பைப் 16mm', 'spec': 'Class 2 / 40cm Spacing - 400m Roll', 'price': '₹3,200'},
     {'name': 'ஆன்லைன் லேட்ரல் பைப் 16mm', 'spec': 'Heavy UV Stabilized Material', 'price': '₹2,400'},
     {'name': 'டர்போ டிரிப்பர்கள் (Drippers)', 'spec': '4 LPH / 8 LPH Clog Free Emitters', 'price': '₹3.50 / Pc'},
@@ -245,4 +245,40 @@ class _StorePageState extends State<StorePage> {
               children: [
                 Text('விவசாய பாசன அமைப்புகள்', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
                 SizedBox(height: 4),
-                Text('சொட்டு நீர் & தெளிப்பான் பாசன உபகரணங்கள்\nகொங்கணாபுரம் &
+                Text('சொட்டு நீர் & தெளிப்பான் பாசன உபகரணங்கள் - கொங்கணாபுரம் & வைகுந்தம்.', style: TextStyle(color: Colors.white70, fontSize: 11)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          for (var item in products)
+            Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                leading: const CircleAvatar(
+                  backgroundColor: Color(0xFFE8F5E9),
+                  child: Icon(Icons.water_drop, color: Color(0xFF1B5E20)),
+                ),
+                title: Text(item['name'] ?? '', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                subtitle: Text('${item['spec'] ?? ''}\nவிலை: ${item['price'] ?? ''}'),
+                trailing: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF25D366), padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6)),
+                  icon: const Icon(Icons.chat, color: Colors.white, size: 16),
+                  label: const Text('ஆர்டர்', style: TextStyle(color: Colors.white, fontSize: 12)),
+                  onPressed: () => _sendWA("வணக்கம் சிவராஜ் அக்ரோ, வாடிக்கையாளர்: ${widget.userName} (${widget.userPhone}). ஆர்டர்: ${item['name']} விலை: ${item['price']}"),
+                ),
+              ),
+            ),
+        ],
+      ),
+      bottomNavigationBar: Container(
+        padding: const EdgeInsets.all(10),
+        child: ElevatedButton.icon(
+          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF25D366), padding: const EdgeInsets.all(12)),
+          icon: const Icon(Icons.chat, color: Colors.white),
+          label: const Text('வாட்ஸ்அப்பில் தொடர்புகொள்ள', style: TextStyle(color: Colors.white, fontSize: 15)),
+          onPressed: () => _sendWA("வணக்கம் சிவராஜ் அக்ரோ, பெயர்: ${widget.userName} (${widget.userPhone}). பாசன உபகரணங்கள் தேவை."),
+        ),
+      ),
+    );
+  }
+}
