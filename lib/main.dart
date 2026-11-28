@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -7,7 +8,9 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
     await Firebase.initializeApp();
-  } catch (_) {}
+  } catch (e) {
+    debugPrint("Firebase Error: $e");
+  }
   runApp(const SivarajAgroApp());
 }
 
@@ -28,7 +31,7 @@ class SivarajAgroApp extends StatelessWidget {
   }
 }
 
-// ----------------- லாகின் திரை -----------------
+// ----------------- OTP & PIN AUTHENTICATION -----------------
 class AuthGate extends StatefulWidget {
   const AuthGate({super.key});
   @override
@@ -38,22 +41,95 @@ class AuthGate extends StatefulWidget {
 class _AuthGateState extends State<AuthGate> {
   final nameCtrl = TextEditingController();
   final phoneCtrl = TextEditingController();
+  final otpCtrl = TextEditingController();
   final pinCtrl = TextEditingController();
-  bool isOwner = false;
 
-  void _loginUser() {
-    if (isOwner) {
-      if (pinCtrl.text.trim() == '222910') {
-        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const MainStorePage(userName: 'நிர்வாகி', userPhone: '7010061548', isOwner: true)));
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('தவறான PIN எண்!')));
-      }
+  bool isOwner = false;
+  bool isOtpSent = false;
+  String generatedOtp = '';
+
+  void _sendOtp() {
+    final phone = phoneCtrl.text.trim();
+    final name = nameCtrl.text.trim();
+    if (name.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('உங்கள் பெயரை உள்ளிடவும்')));
+      return;
+    }
+    if (phone.length != 10 || int.tryParse(phone) == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('சரியான 10 இலக்க செல்போன் எண்ணை உள்ளிடவும்')));
+      return;
+    }
+
+    // 4 இலக்க OTP உருவாக்கம்
+    final random = Random();
+    generatedOtp = (1000 + random.nextInt(9000)).toString();
+
+    setState(() {
+      isOtpSent = true;
+    });
+
+    // திரையில் பாதுகாப்பு நோட்டிபிகேஷனாக OTP காட்டுதல்
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        title: const Row(
+          children: [
+            Icon(Icons.mark_email_read, color: Color(0xFF1B5E20)),
+            SizedBox(width: 8),
+            Text('பாதுகாப்பு OTP'),
+          ],
+        ),
+        content: Text(
+          'வணக்கம் $name,\nஉங்கள் மொபைல் எண்ணிற்கான OTP குறியீடு: $generatedOtp\n\nஇந்த எண்ணை உள்ளிட்டு உள்நுழையவும்.',
+          style: const TextStyle(fontSize: 15),
+        ),
+        actions: [
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1B5E20)),
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('சரி', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _verifyOtp() {
+    if (otpCtrl.text.trim() == generatedOtp && generatedOtp.isNotEmpty) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => MainStorePage(
+            userName: nameCtrl.text.trim(),
+            userPhone: phoneCtrl.text.trim(),
+            isOwner: false,
+          ),
+        ),
+      );
     } else {
-      if (nameCtrl.text.trim().isNotEmpty && phoneCtrl.text.trim().length >= 10) {
-        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => MainStorePage(userName: nameCtrl.text.trim(), userPhone: phoneCtrl.text.trim(), isOwner: false)));
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('பெயர் மற்றும் 10 இலக்க போன் எண்ணை உள்ளிடவும்')));
-      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('தவறான OTP எண்! தயவுசெய்து மீண்டும் சரிபார்க்கவும்')),
+      );
+    }
+  }
+
+  void _loginOwner() {
+    if (pinCtrl.text.trim() == '222910') {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const MainStorePage(
+            userName: 'உரிமையாளர்',
+            userPhone: '7010061548',
+            isOwner: true,
+          ),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('தவறான PIN எண்! சரியான ரகசிய எண்ணை உள்ளிடவும்')),
+      );
     }
   }
 
@@ -61,59 +137,117 @@ class _AuthGateState extends State<AuthGate> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF4F7F4),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Card(
-            elevation: 3,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.agriculture, size: 48, color: Color(0xFF1B5E20)),
-                  const SizedBox(height: 8),
-                  const Text('சிவராஜ் அக்ரோ டிரேடர்ஸ்', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1B5E20))),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(backgroundColor: !isOwner ? const Color(0xFF1B5E20) : Colors.grey[200], foregroundColor: !isOwner ? Colors.white : Colors.black),
-                          onPressed: () => setState(() => isOwner = false),
-                          child: const Text('வாடிக்கையாளர்'),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Card(
+              elevation: 4,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const CircleAvatar(
+                      radius: 30,
+                      backgroundColor: Color(0xFFE8F5E9),
+                      child: Icon(Icons.agriculture, size: 38, color: Color(0xFF1B5E20)),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text('சிவராஜ் அக்ரோ டிரேடர்ஸ்', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1B5E20))),
+                    const Text('விவசாய பாசன உபகரணங்கள்', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: !isOwner ? const Color(0xFF1B5E20) : Colors.grey[200],
+                              foregroundColor: !isOwner ? Colors.white : Colors.black87,
+                            ),
+                            onPressed: () => setState(() {
+                              isOwner = false;
+                              isOtpSent = false;
+                            }),
+                            child: const Text('வாடிக்கையாளர்'),
+                          ),
                         ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: isOwner ? const Color(0xFF1B5E20) : Colors.grey[200],
+                              foregroundColor: isOwner ? Colors.white : Colors.black87,
+                            ),
+                            onPressed: () => setState(() => isOwner = true),
+                            child: const Text('கடை நிர்வாகி'),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    if (!isOwner) ...[
+                      if (!isOtpSent) ...[
+                        TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'உங்கள் பெயர்', prefixIcon: Icon(Icons.person), border: OutlineInputBorder())),
+                        const SizedBox(height: 12),
+                        TextField(controller: phoneCtrl, keyboardType: TextInputType.phone, maxLength: 10, decoration: const InputDecoration(labelText: '10 இலக்க செல்போன் எண்', prefixIcon: Icon(Icons.phone), border: OutlineInputBorder(), counterText: '')),
+                        const SizedBox(height: 14),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 46,
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1B5E20)),
+                            onPressed: _sendOtp,
+                            child: const Text('OTP பெறுக', style: TextStyle(color: Colors.white, fontSize: 16)),
+                          ),
+                        ),
+                      ] else ...[
+                        Text('எண்: ${phoneCtrl.text}', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black87)),
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: otpCtrl,
+                          keyboardType: TextInputType.number,
+                          maxLength: 4,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontSize: 22, letterSpacing: 8, fontWeight: FontWeight.bold),
+                          decoration: const InputDecoration(labelText: '4 இலக்க OTP உள்ளிடவும்', border: OutlineInputBorder(), counterText: ''),
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 46,
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1B5E20)),
+                            onPressed: _verifyOtp,
+                            child: const Text('சரிபார்த்து நுழைக', style: TextStyle(color: Colors.white, fontSize: 16)),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => setState(() => isOtpSent = false),
+                          child: const Text('எண்ணை மாற்ற வேண்டுமா?'),
+                        ),
+                      ],
+                    ] else ...[
+                      TextField(
+                        controller: pinCtrl,
+                        obscureText: true,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'ரகசிய PIN எண்', prefixIcon: Icon(Icons.lock), border: OutlineInputBorder()),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
+                      const SizedBox(height: 14),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 46,
                         child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(backgroundColor: isOwner ? const Color(0xFF1B5E20) : Colors.grey[200], foregroundColor: isOwner ? Colors.white : Colors.black),
-                          onPressed: () => setState(() => isOwner = true),
-                          child: const Text('கடை நிர்வாகி'),
+                          style: ElevatedButton.styleFrom(backgroundColor: Colors.amber[900]),
+                          onPressed: _loginOwner,
+                          child: const Text('நிர்வாகியாக நுழைக', style: TextStyle(color: Colors.white, fontSize: 16)),
                         ),
                       ),
                     ],
-                  ),
-                  const SizedBox(height: 14),
-                  if (!isOwner) ...[
-                    TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'பெயர்', border: OutlineInputBorder())),
-                    const SizedBox(height: 10),
-                    TextField(controller: phoneCtrl, keyboardType: TextInputType.phone, maxLength: 10, decoration: const InputDecoration(labelText: 'போன் எண்', border: OutlineInputBorder(), counterText: '')),
-                  ] else ...[
-                    TextField(controller: pinCtrl, obscureText: true, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'PIN (222910)', border: OutlineInputBorder())),
                   ],
-                  const SizedBox(height: 14),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 44,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(backgroundColor: isOwner ? Colors.amber[900] : const Color(0xFF1B5E20)),
-                      onPressed: _loginUser,
-                      child: Text(isOwner ? 'நிர்வாகியாக நுழைக' : 'உள்நுழைக', style: const TextStyle(color: Colors.white)),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -123,7 +257,7 @@ class _AuthGateState extends State<AuthGate> {
   }
 }
 
-// ----------------- முதன்மைத் திரை -----------------
+// ----------------- முதன்மை ஸ்டோர் பக்கம் -----------------
 class MainStorePage extends StatefulWidget {
   final String userName, userPhone;
   final bool isOwner;
@@ -147,7 +281,7 @@ class _MainStorePageState extends State<MainStorePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.isOwner ? 'நிர்வாக பலகை (Owner)' : 'சிவராஜ் அக்ரோ', style: const TextStyle(color: Colors.white, fontSize: 16)),
+        title: Text(widget.isOwner ? 'நிர்வாக பலகை (Owner)' : 'சிவராஜ் அக்ரோ டிரேடர்ஸ்', style: const TextStyle(color: Colors.white, fontSize: 16)),
         backgroundColor: const Color(0xFF1B5E20),
         actions: [
           IconButton(
@@ -157,7 +291,10 @@ class _MainStorePageState extends State<MainStorePage> {
               if (await canLaunchUrl(u)) launchUrl(u);
             },
           ),
-          IconButton(icon: const Icon(Icons.logout, color: Colors.white), onPressed: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const AuthGate()))),
+          IconButton(
+            icon: const Icon(Icons.logout, color: Colors.white),
+            onPressed: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const AuthGate())),
+          ),
         ],
       ),
       body: widget.isOwner
@@ -176,23 +313,26 @@ class _MainStorePageState extends State<MainStorePage> {
             )
           : Container(
               padding: const EdgeInsets.all(10),
+              color: Colors.white,
               child: ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF25D366), padding: const EdgeInsets.all(12)),
                 icon: const Icon(Icons.chat, color: Colors.white),
-                label: const Text('வாட்ஸ்அப்பில் விசாரிக்க', style: TextStyle(color: Colors.white)),
-                onPressed: () => _sendWhatsApp("வணக்கம் சிவராஜ் அக்ரோ, எனது பெயர் ${widget.userName}. விவரங்கள் தேவை."),
+                label: const Text('வாட்ஸ்அப்பில் விசாரிக்க', style: TextStyle(color: Colors.white, fontSize: 15)),
+                onPressed: () => _sendWhatsApp("வணக்கம் சிவராஜ் அக்ரோ, எனது பெயர் ${widget.userName} (${widget.userPhone}). பாசன உபகரணங்கள் விவரங்கள் தேவை."),
               ),
             ),
     );
   }
 
-  // தயாரிப்புப் பிரிவு
+  // தயாரிப்புப் பட்டியல்
   Widget _buildProductsTab() {
     return StreamBuilder<QuerySnapshot>(
       stream: db.collection('products').snapshots(),
       builder: (context, snap) {
-        if (!snap.hasData) return const Center(child: CircularProgressIndicator());
-        final docs = snap.data!.docs;
+        if (snap.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final docs = snap.hasData ? snap.data!.docs : [];
 
         return ListView(
           padding: const EdgeInsets.all(10),
@@ -200,7 +340,7 @@ class _MainStorePageState extends State<MainStorePage> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(color: const Color(0xFF1B5E20), borderRadius: BorderRadius.circular(10)),
-              child: const Text('விவசாய பாசன அமைப்புகள்\nகொங்கணாபுரம் & காளிப்பட்டி பிரிவு, வைகுந்தம்.', style: TextStyle(color: Colors.white)),
+              child: const Text('விவசாய பாசன அமைப்புகள்\nகொங்கணாபுரம் & காளிப்பட்டி பிரிவு, வைகுந்தம்.', style: TextStyle(color: Colors.white, fontSize: 13)),
             ),
             if (widget.isOwner)
               Padding(
@@ -213,7 +353,12 @@ class _MainStorePageState extends State<MainStorePage> {
               ),
             const SizedBox(height: 10),
             if (docs.isEmpty)
-              const Center(child: Padding(padding: EdgeInsets.all(20), child: Text('பொருட்கள் எதுவும் இல்லை. மேலே உள்ள பட்டனைத் தொட்டு சேர்க்கவும்.')))
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(30),
+                  child: Text('பொருட்கள் எதுவும் இல்லை.\nகடை நிர்வாகி புதிய பொருட்களைச் சேர்க்கலாம்.', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
+                ),
+              )
             else
               ...docs.map((d) {
                 final m = d.data() as Map<String, dynamic>;
@@ -248,8 +393,14 @@ class _MainStorePageState extends State<MainStorePage> {
     return StreamBuilder<QuerySnapshot>(
       stream: db.collection('products').snapshots(),
       builder: (context, snap) {
-        if (!snap.hasData) return const Center(child: CircularProgressIndicator());
-        final docs = snap.data!.docs;
+        if (snap.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final docs = snap.hasData ? snap.data!.docs : [];
+
+        if (docs.isEmpty) {
+          return const Center(child: Text('பொருட்கள் எதுவும் சேர்க்கப்படவில்லை.'));
+        }
 
         return ListView.builder(
           padding: const EdgeInsets.all(8),
@@ -289,8 +440,10 @@ class _MainStorePageState extends State<MainStorePage> {
     return StreamBuilder<QuerySnapshot>(
       stream: db.collection('transactions').snapshots(),
       builder: (context, snap) {
-        if (!snap.hasData) return const Center(child: CircularProgressIndicator());
-        final docs = snap.data!.docs;
+        if (snap.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final docs = snap.hasData ? snap.data!.docs : [];
 
         double inc = 0, exp = 0;
         for (var d in docs) {
@@ -417,21 +570,3 @@ class _MainStorePageState extends State<MainStorePage> {
               TextField(controller: a, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'தொகை')),
             ],
           ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('ரத்து')),
-            ElevatedButton(
-              onPressed: () {
-                final val = double.tryParse(a.text);
-                if (t.text.isNotEmpty && val != null) {
-                  db.collection('transactions').add({'title': t.text, 'amount': val, 'isIncome': isInc});
-                  Navigator.pop(ctx);
-                }
-              },
-              child: const Text('சேமி'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
