@@ -419,7 +419,8 @@ class _StorePageState extends State<StorePage> {
     ),
   );
 },
-          ),
+                    ],
+        ),
       body: widget.isOwner
           ? (tabIdx == 0
               ? _buildProductsTab()
