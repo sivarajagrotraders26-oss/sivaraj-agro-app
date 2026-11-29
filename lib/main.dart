@@ -49,11 +49,9 @@ class _AuthScreenState extends State<AuthScreen> {
   final nameCtrl = TextEditingController();
   final phoneCtrl = TextEditingController();
   final otpCtrl = TextEditingController();
-
   final emailCtrl = TextEditingController(
     text: 'sivarajagrotraders26@gmail.com',
   );
-
   final passwordCtrl = TextEditingController();
 
   bool isOwner = false;
@@ -93,7 +91,7 @@ class _AuthScreenState extends State<AuthScreen> {
       return;
     }
 
-    // சோதனை OTP மட்டுமே. SMS அனுப்பப்படாது.
+    // இது சோதனை OTP மட்டுமே. SMS அனுப்பப்படாது.
     currentOtp = (1000 + Random().nextInt(9000)).toString();
 
     setState(() {
@@ -107,7 +105,7 @@ class _AuthScreenState extends State<AuthScreen> {
         title: const Text('சோதனை OTP'),
         content: Text(
           'உங்கள் சோதனை OTP: $currentOtp\n'
-          'குறிப்பு: உண்மையான SMS அனுப்பப்படவில்லை.',
+          'உண்மையான SMS அனுப்பப்படவில்லை.',
         ),
         actions: [
           TextButton(
@@ -157,7 +155,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
       if (credential.user?.uid != adminUid) {
         await FirebaseAuth.instance.signOut();
-        throw Exception('இந்தக் கணக்கிற்கு நிர்வாகி அனுமதி இல்லை.');
+        throw Exception('நிர்வாகி அனுமதி இல்லை.');
       }
 
       if (!mounted) return;
@@ -254,7 +252,6 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-
                     Row(
                       children: [
                         _modeButton(
@@ -273,9 +270,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         ),
                       ],
                     ),
-
                     const SizedBox(height: 16),
-
                     if (!isOwner) ...[
                       if (!otpSent) ...[
                         TextField(
@@ -417,29 +412,15 @@ class StorePage extends StatefulWidget {
 
   @override
   State<StorePage> createState() => _StorePageState();
-}class _StorePageState extends State<StorePage> {
+}
+
+class _StorePageState extends State<StorePage> {
   int tabIdx = 0;
 
   final db = FirebaseFirestore.instance;
   final storage = FirebaseStorage.instance;
 
-  final List<Map<String, dynamic>> transactions = [
-    {
-      'title': 'கொங்கணாபுரம் விவசாயி சொட்டு நீர் விற்பனை',
-      'amount': 12500,
-      'type': 'வரவு',
-    },
-    {
-      'title': 'கோத்தாரி பைப் கொள்முதல்',
-      'amount': 28000,
-      'type': 'செலவு',
-    },
-    {
-      'title': 'மினி ஸ்பிரிங்க்ளர் விற்பனை',
-      'amount': 4200,
-      'type': 'வரவு',
-    },
-  ];
+  final List<Map<String, dynamic>> transactions = [];
 
   CollectionReference<Map<String, dynamic>> get productsRef =>
       db.collection('products');
@@ -461,7 +442,6 @@ class StorePage extends StatefulWidget {
     );
   }
 
-  // ஆரம்பப் பொருட்களை Firebase-ல் சேர்த்தல்
   Future<void> _seedProductsIfEmpty() async {
     try {
       final existing = await productsRef.limit(1).get();
@@ -474,16 +454,392 @@ class StorePage extends StatefulWidget {
           'spec': 'Class 2 / 40cm Spacing - 400m Roll',
           'price': 3200.0,
           'stock': 40,
-          'imageUrl':
-              'https://images.unsplash.com/photo-1592417817098-8f3d6eb228cc?w=400&q=60',
+          'imageUrl': '',
         },
         {
           'name': 'ஆன்லைன் லேட்ரல் பைப் 16mm',
           'spec': 'Heavy UV Stabilized Material',
           'price': 2400.0,
           'stock': 55,
-          'imageUrl':
-              'https://images.unsplash.com/photo-1589923188900-85dae523342b?w  // CUSTOMER ORDER
+          'imageUrl': '',
+        },
+        {
+          'name': 'டர்போ டிரிப்பர்கள் (Drippers)',
+          'spec': '4 LPH / 8 LPH Clog Free Emitters',
+          'price': 3.50,
+          'stock': 1200,
+          'imageUrl': '',
+        },
+        {
+          'name': 'மினி ஸ்பிரிங்க்ளர் செட்',
+          'spec': 'Set with Stand, Nozzle & Tube',
+          'price': 140.0,
+          'stock': 85,
+          'imageUrl': '',
+        },
+        {
+          'name': 'ரெயின் கன் 1.5 Inch',
+          'spec': 'Heavy Brass Gear with 30m Tripod',
+          'price': 4500.0,
+          'stock': 12,
+          'imageUrl': '',
+        },
+        {
+          'name': 'ரெயின் ஹோஸ் 40mm',
+          'spec': 'Laser Punched Multi-Hole - 100m Roll',
+          'price': 1850.0,
+          'stock': 28,
+          'imageUrl': '',
+        },
+      ];
+
+      final batch = db.batch();
+
+      for (final product in initialProducts) {
+        batch.set(productsRef.doc(), {
+          ...product,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      }
+
+      await batch.commit();
+    } catch (e) {
+      _message('தொடக்கப் பொருட்களை சேர்க்க முடியவில்லை: $e');
+    }
+  }
+
+  Future<void> _sendWhatsApp(String message) async {
+    final uri = Uri.parse(
+      'https://wa.me/$shopPhone?text=${Uri.encodeComponent(message)}',
+    );
+
+    try {
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(
+          uri,
+          mode: LaunchMode.externalApplication,
+        );
+      } else {
+        _message('WhatsApp திறக்க முடியவில்லை.');
+      }
+    } catch (e) {
+      _message('WhatsApp திறப்பதில் பிழை ஏற்பட்டது.');
+    }
+  }
+
+  Future<void> _logout() async {
+    if (widget.isOwner) {
+      await FirebaseAuth.instance.signOut();
+    }
+
+    if (!mounted) return;
+
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const AuthScreen(),
+      ),
+      (_) => false,
+    );
+  }
+
+  Future<String?> _uploadProductImage(
+    String documentId,
+    String imagePath,
+  ) async {
+    final imageRef = storage.ref().child(
+      'products/$documentId.jpg',
+    );
+
+    await imageRef.putFile(File(imagePath));
+
+    return imageRef.getDownloadURL();
+  }
+
+  Widget _image(
+    Map<String, dynamic> item, {
+    double size = 72,
+  }) {
+    final url = (item['imageUrl'] ?? '').toString();
+
+    if (url.isEmpty) return _placeholder(size);
+
+    return Image.network(
+      url,
+      width: size,
+      height: size,
+      fit: BoxFit.cover,
+      errorBuilder: (_, __, ___) => _placeholder(size),
+    );
+  }
+
+  Widget _placeholder(double size) {
+    return Container(
+      width: size,
+      height: size,
+      color: Colors.green.shade50,
+      child: Icon(
+        Icons.water_drop,
+        color: shopGreen,
+        size: size * 0.5,
+      ),
+    );
+  }  // MAIN APP SCREEN
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          widget.isOwner
+              ? 'நிர்வாக பலகை (Owner)'
+              : 'சிவராஜ் அக்ரோ டிரேடர்ஸ்',
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 16,
+          ),
+        ),
+        backgroundColor: shopGreen,
+        iconTheme: const IconThemeData(color: Colors.white),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.phone),
+            onPressed: () async {
+              final uri = Uri.parse('tel:+$shopPhone');
+              if (await canLaunchUrl(uri)) {
+                await launchUrl(uri);
+              }
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.logout),
+            onPressed: _logout,
+          ),
+        ],
+      ),
+      body: widget.isOwner
+          ? IndexedStack(
+              index: tabIdx,
+              children: [
+                _buildProductsTab(),
+                _buildStockTab(),
+                _buildLedgerTab(),
+                _buildOrdersTab(),
+              ],
+            )
+          : _buildProductsTab(),
+      bottomNavigationBar: widget.isOwner
+          ? BottomNavigationBar(
+              currentIndex: tabIdx,
+              onTap: (index) {
+                setState(() {
+                  tabIdx = index;
+                });
+              },
+              selectedItemColor: shopGreen,
+              unselectedItemColor: Colors.grey,
+              type: BottomNavigationBarType.fixed,
+              items: const [
+                BottomNavigationBarItem(
+                  icon: Icon(Icons.store),
+                  label: 'பொருட்கள்',
+                ),
+                BottomNavigationBarItem(
+                  icon: Icon(Icons.inventory_2),
+                  label: 'இருப்பு',
+                ),
+                BottomNavigationBarItem(
+                  icon: Icon(Icons.account_balance_wallet),
+                  label: 'வரவு-செலவு',
+                ),
+                BottomNavigationBarItem(
+                  icon: Icon(Icons.shopping_cart),
+                  label: 'ஆர்டர்கள்',
+                ),
+              ],
+            )
+          : SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF25D366),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.all(13),
+                    ),
+                    icon: const Icon(Icons.chat),
+                    label: const Text(
+                      'வாட்ஸ்அப்பில் தொடர்புகொள்ள',
+                    ),
+                    onPressed: () => _sendWhatsApp(
+                      'வணக்கம் சிவராஜ் அக்ரோ,\n'
+                      'பெயர்: ${widget.userName}\n'
+                      'போன்: ${widget.userPhone}\n'
+                      'பாசன உபகரணங்கள் பற்றி தகவல் தேவை.',
+                    ),
+                  ),
+                ),
+              ),
+            ),
+    );
+  }
+
+  // PROFILE CARD
+  Widget _profileCard() {
+    return Card(
+      child: ListTile(
+        leading: const CircleAvatar(
+          backgroundColor: Color(0xFFE8F5E9),
+          child: Icon(
+            Icons.person,
+            color: shopGreen,
+          ),
+        ),
+        title: Text(
+          widget.userName,
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        subtitle: Text(
+          '${widget.isOwner ? 'கடை நிர்வாகி (Salem)' : 'விவசாயி (${widget.userPhone})'}\n'
+          'கொங்கணாபுரம் & வைகுந்தம்',
+        ),
+      ),
+    );
+  }
+
+  // PRODUCTS TAB
+  Widget _buildProductsTab() {
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: productsRef.orderBy('name').snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Center(
+            child: Text(
+              'தரவைப் பெறுவதில் பிழை: ${snapshot.error}',
+            ),
+          );
+        }
+
+        if (!snapshot.hasData) {
+          return const Center(
+            child: CircularProgressIndicator(),
+          );
+        }
+
+        final docs = snapshot.data!.docs;
+
+        return ListView(
+          padding: const EdgeInsets.all(10),
+          children: <Widget>[
+            _profileCard(),
+            if (widget.isOwner)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: ElevatedButton.icon(
+                  onPressed: () => _showProductDialog(),
+                  icon: const Icon(Icons.add_photo_alternate),
+                  label: const Text('புதிய பொருள் சேர்க்க'),
+                ),
+              ),
+            if (docs.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(
+                  child: Text('பொருட்கள் இன்னும் சேர்க்கப்படவில்லை'),
+                ),
+              ),
+            ...docs.map<Widget>(
+              (doc) => _productCard(doc.id, doc.data()),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  // PRODUCT CARD
+  Widget _productCard(
+    String id,
+    Map<String, dynamic> item,
+  ) {
+    final stock = (item['stock'] as num?)?.toInt() ?? 0;
+    final price = (item['price'] as num?)?.toDouble() ?? 0;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: _image(item),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    (item['name'] ?? '').toString(),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    (item['spec'] ?? '').toString(),
+                    style: const TextStyle(
+                      color: Colors.black54,
+                      fontSize: 11,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '₹${price.toStringAsFixed(2)}',
+                    style: const TextStyle(
+                      color: shopGreen,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Text(
+                    'இருப்பு: $stock',
+                    style: TextStyle(
+                      color: stock <= 10 ? Colors.red : Colors.black54,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (widget.isOwner)
+              IconButton(
+                icon: const Icon(
+                  Icons.edit,
+                  color: Colors.blue,
+                ),
+                onPressed: () => _showProductDialog(
+                  documentId: id,
+                  product: item,
+                ),
+              )
+            else
+              IconButton(
+                icon: const Icon(
+                  Icons.shopping_cart,
+                  color: shopGreen,
+                ),
+                onPressed: () => _orderProduct(item),
+              ),
+          ],
+        ),
+      ),
+    );
+  }  // CUSTOMER ORDER
   Future<void> _orderProduct(Map<String, dynamic> item) async {
     final quantityController = TextEditingController(text: '1');
     final addressController = TextEditingController();
@@ -498,9 +854,7 @@ class StorePage extends StatefulWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(item['name'] ?? ''),
-                Text(
-                  'விலை: ₹${item['price']}',
-                ),
+                Text('விலை: ₹${item['price']}'),
                 TextField(
                   controller: quantityController,
                   keyboardType: TextInputType.number,
@@ -589,7 +943,7 @@ class StorePage extends StatefulWidget {
 
         return ListView(
           padding: const EdgeInsets.all(12),
-          children: docs.map((doc) {
+          children: docs.map<Widget>((doc) {
             final item = doc.data();
             final stock = (item['stock'] as num?)?.toInt() ?? 0;
 
@@ -602,11 +956,11 @@ class StorePage extends StatefulWidget {
                   children: [
                     IconButton(
                       onPressed: () async {
-                        if (!widget.isOwner) return;
+                        if (!widget.isOwner || stock <= 0) return;
 
                         try {
                           await productsRef.doc(doc.id).update({
-                            'stock': stock > 0 ? stock - 1 : 0,
+                            'stock': stock - 1,
                           });
                         } catch (e) {
                           _message('இருப்பை மாற்ற முடியவில்லை: $e');
@@ -625,3 +979,415 @@ class StorePage extends StatefulWidget {
                         } catch (e) {
                           _message('இருப்பை மாற்ற முடியவில்லை: $e');
                         }
+                      },
+                      icon: const Icon(Icons.add_circle_outline),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }).toList(),
+        );
+      },
+    );
+  }
+
+  // LEDGER TAB
+  Widget _buildLedgerTab() {
+    return ListView(
+      padding: const EdgeInsets.all(12),
+      children: [
+        const Text(
+          'வரவு - செலவு கணக்கு',
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 12),
+        ElevatedButton.icon(
+          onPressed: _showTransactionDialog,
+          icon: const Icon(Icons.add),
+          label: const Text('புதிய பதிவு சேர்க்க'),
+        ),
+        const SizedBox(height: 12),
+        ...transactions.map(
+          (transaction) => Card(
+            child: ListTile(
+              leading: Icon(
+                transaction['type'] == 'வரவு'
+                    ? Icons.arrow_downward
+                    : Icons.arrow_upward,
+                color: transaction['type'] == 'வரவு'
+                    ? Colors.green
+                    : Colors.red,
+              ),
+              title: Text(transaction['title'] ?? ''),
+              subtitle: Text(transaction['type'] ?? ''),
+              trailing: Text('₹${transaction['amount']}'),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        const Text(
+          'குறிப்பு: Ledger பதிவுகள் தற்போது இந்தச் சாதனத்தில் தற்காலிகமாக மட்டுமே இருக்கும். Firebase சேமிப்பு இன்னும் இணைக்கப்படவில்லை.',
+          style: TextStyle(color: Colors.red),
+        ),
+      ],
+    );
+  }
+
+  // ADD LEDGER ENTRY
+  Future<void> _showTransactionDialog() async {
+    final titleController = TextEditingController();
+    final amountController = TextEditingController();
+    String type = 'வரவு';
+
+    try {
+      await showDialog(
+        context: context,
+        builder: (dialogContext) {
+          return StatefulBuilder(
+            builder: (context, setDialogState) {
+              return AlertDialog(
+                title: const Text('புதிய வரவு / செலவு'),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(
+                      controller: titleController,
+                      decoration: const InputDecoration(
+                        labelText: 'விவரம்',
+                      ),
+                    ),
+                    TextField(
+                      controller: amountController,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'தொகை',
+                      ),
+                    ),
+                    DropdownButton<String>(
+                      value: type,
+                      isExpanded: true,
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'வரவு',
+                          child: Text('வரவு'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'செலவு',
+                          child: Text('செலவு'),
+                        ),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) {
+                          setDialogState(() => type = value);
+                        }
+                      },
+                    ),
+                  ],
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(dialogContext),
+                    child: const Text('ரத்து'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () {
+                      final amount =
+                          double.tryParse(amountController.text.trim());
+
+                      if (titleController.text.trim().isEmpty ||
+                          amount == null ||
+                          amount <= 0) {
+                        _message('சரியான விவரங்களை உள்ளிடவும்');
+                        return;
+                      }
+
+                      setState(() {
+                        transactions.insert(0, {
+                          'title': titleController.text.trim(),
+                          'amount': amount,
+                          'type': type,
+                        });
+                      });
+
+                      Navigator.pop(dialogContext);
+                    },
+                    child: const Text('சேமிக்க'),
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      );
+    } finally {
+      titleController.dispose();
+      amountController.dispose();
+    }
+  }  // ORDERS TAB
+  Widget _buildOrdersTab() {
+    return const Center(
+      child: Padding(
+        padding: EdgeInsets.all(20),
+        child: Text(
+          'வாடிக்கையாளர் ஆர்டர்கள் WhatsApp மூலம் அனுப்பப்படும்.\n\n'
+          'Firebase ஆர்டர் சேமிப்பு வசதி இன்னும் இணைக்கப்படவில்லை.',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 16),
+        ),
+      ),
+    );
+  }
+
+  // ADD / EDIT / DELETE PRODUCT
+  Future<void> _showProductDialog({
+    String? documentId,
+    Map<String, dynamic>? product,
+  }) async {
+    final oldData = product ?? {};
+
+    final nameController = TextEditingController(
+      text: oldData['name'] ?? '',
+    );
+
+    final descriptionController = TextEditingController(
+      text: oldData['spec'] ?? '',
+    );
+
+    final priceController = TextEditingController(
+      text: (oldData['price'] ?? '').toString(),
+    );
+
+    final stockController = TextEditingController(
+      text: (oldData['stock'] ?? 0).toString(),
+    );
+
+    String? selectedImagePath;
+    bool saving = false;
+
+    try {
+      await showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) {
+          return StatefulBuilder(
+            builder: (context, setDialogState) {
+              return AlertDialog(
+                title: Text(
+                  documentId == null
+                      ? 'புதிய பொருள் சேர்க்க'
+                      : 'பொருளை மாற்ற',
+                ),
+                content: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextField(
+                        controller: nameController,
+                        decoration: const InputDecoration(
+                          labelText: 'பொருளின் பெயர்',
+                        ),
+                      ),
+                      TextField(
+                        controller: descriptionController,
+                        decoration: const InputDecoration(
+                          labelText: 'விளக்கம்',
+                        ),
+                        maxLines: 2,
+                      ),
+                      TextField(
+                        controller: priceController,
+                        keyboardType:
+                            const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: const InputDecoration(
+                          labelText: 'விலை (₹)',
+                        ),
+                      ),
+                      TextField(
+                        controller: stockController,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'இருப்பு',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          final result =
+                              await FilePicker.platform.pickFiles(
+                            type: FileType.image,
+                          );
+
+                          if (result != null &&
+                              result.files.single.path != null) {
+                            setDialogState(() {
+                              selectedImagePath =
+                                  result.files.single.path;
+                            });
+                          }
+                        },
+                        icon: const Icon(Icons.image),
+                        label: const Text('படத்தைத் தேர்வு செய்யவும்'),
+                      ),
+                      if (selectedImagePath != null)
+                        const Text('புதிய படம் தேர்வு செய்யப்பட்டது'),
+                      if (oldData['imageUrl'] != null &&
+                          selectedImagePath == null)
+                        const Text('தற்போதைய படம் பயன்படுத்தப்படும்'),
+                    ],
+                  ),
+                ),
+                actions: [
+                  if (documentId != null)
+                    TextButton(
+                      onPressed: saving
+                          ? null
+                          : () async {
+                              final confirm = await showDialog<bool>(
+                                context: dialogContext,
+                                builder: (confirmContext) => AlertDialog(
+                                  title: const Text('பொருளை நீக்கவா?'),
+                                  content: const Text(
+                                    'இந்தப் பொருளை நிரந்தரமாக நீக்க விரும்புகிறீர்களா?',
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(
+                                        confirmContext,
+                                        false,
+                                      ),
+                                      child: const Text('வேண்டாம்'),
+                                    ),
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(
+                                        confirmContext,
+                                        true,
+                                      ),
+                                      child: const Text('நீக்கவும்'),
+                                    ),
+                                  ],
+                                ),
+                              );
+
+                              if (confirm == true) {
+                                try {
+                                  await productsRef
+                                      .doc(documentId)
+                                      .delete();
+
+                                  if (dialogContext.mounted) {
+                                    Navigator.pop(dialogContext);
+                                  }
+
+                                  _message('பொருள் நீக்கப்பட்டது');
+                                } catch (e) {
+                                  _message('நீக்க முடியவில்லை: $e');
+                                }
+                              }
+                            },
+                      child: const Text(
+                        'நீக்கவும்',
+                        style: TextStyle(color: Colors.red),
+                      ),
+                    ),
+                  TextButton(
+                    onPressed: saving
+                        ? null
+                        : () => Navigator.pop(dialogContext),
+                    child: const Text('ரத்து'),
+                  ),
+                  ElevatedButton(
+                    onPressed: saving
+                        ? null
+                        : () async {
+                            final name = nameController.text.trim();
+                            final description =
+                                descriptionController.text.trim();
+
+                            final price = double.tryParse(
+                              priceController.text.trim(),
+                            );
+
+                            final stock = int.tryParse(
+                              stockController.text.trim(),
+                            );
+
+                            if (name.isEmpty ||
+                                price == null ||
+                                price < 0 ||
+                                stock == null ||
+                                stock < 0) {
+                              _message(
+                                'சரியான பொருள் விவரங்களை உள்ளிடவும்',
+                              );
+                              return;
+                            }
+
+                            setDialogState(() => saving = true);
+
+                            try {
+                              final docRef = documentId == null
+                                  ? productsRef.doc()
+                                  : productsRef.doc(documentId);
+
+                              String imageUrl =
+                                  (oldData['imageUrl'] ?? '').toString();
+
+                                                            if (selectedImagePath != null) {
+                                imageUrl = await _uploadProductImage(
+                                  docRef.id,
+                                  selectedImagePath!,
+                                );
+                              }
+
+                              await docRef.set({
+                                'name': name,
+                                'spec': description,
+                                'price': price,
+                                'stock': stock,
+                                'imageUrl': imageUrl,
+                                'updatedAt': FieldValue.serverTimestamp(),
+                              }, SetOptions(merge: true));
+
+                              if (dialogContext.mounted) {
+                                Navigator.pop(dialogContext);
+                              }
+
+                              _message('பொருள் வெற்றிகரமாக சேமிக்கப்பட்டது');
+                            } catch (e) {
+                              _message('சேமிக்க முடியவில்லை: $e');
+                            } finally {
+                              if (dialogContext.mounted) {
+                                setDialogState(() => saving = false);
+                              }
+                            }
+                          },
+                    child: saving
+                        ? const SizedBox(
+                            height: 18,
+                            width: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : const Text('சேமிக்க'),
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      );
+    } finally {
+      nameController.dispose();
+      descriptionController.dispose();
+      priceController.dispose();
+      stockController.dispose();
+    }
+  }
+}
