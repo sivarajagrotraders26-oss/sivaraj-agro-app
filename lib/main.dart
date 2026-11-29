@@ -509,22 +509,22 @@ class _StorePageState extends State<StorePage> {
   }
 
   Future<void> _sendWhatsApp(String message) async {
-    final uri = Uri.parse(
-      'https://wa.me/$shopPhone?text=${Uri.encodeComponent(message)}',
+  final uri = Uri.parse(
+    'https://wa.me/$shopPhone?text=${Uri.encodeComponent(message)}',
+  );
+
+  try {
+    final success = await launchUrl(
+      uri,
+      mode: LaunchMode.externalApplication,
     );
 
-    try {
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(
-          uri,
-          mode: LaunchMode.externalApplication,
-        );
-      } else {
-        _message('WhatsApp திறக்க முடியவில்லை.');
-      }
-    } catch (e) {
-      _message('WhatsApp திறப்பதில் பிழை ஏற்பட்டது.');
+    if (!success) {
+      _message('WhatsApp திறக்க முடியவில்லை. WhatsApp நிறுவப்பட்டுள்ளதா எனச் சரிபார்க்கவும்.');
     }
+  } catch (e) {
+    _message('WhatsApp திறப்பதில் பிழை: $e');
+  }
   }
 
   Future<void> _logout() async {
