@@ -2,9 +2,15 @@ import 'dart:io';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:file_picker/file_picker.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Firebase.initializeApp();
+
   runApp(const MaterialApp(
     title: 'சிவராஜ் அக்ரோ டிரேடர்ஸ்',
     debugShowCheckedModeBanner: false,
@@ -23,7 +29,11 @@ class _AuthScreenState extends State<AuthScreen> {
   final nameCtrl = TextEditingController();
   final phoneCtrl = TextEditingController();
   final otpCtrl = TextEditingController();
-  final pinCtrl = TextEditingController();
+  final emailCtrl = TextEditingController(
+  text: 'sivarajagrotraders26@gmail.com',
+);
+final passwordCtrl = TextEditingController();
+bool ownerLoading = false;
   bool isOwner = false;
   bool otpSent = false;
   String currentOtp = '';
@@ -65,15 +75,67 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
-  void _loginOwner() {
-    if (pinCtrl.text.trim() == '222910') {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const StorePage(userName: 'உரிமையாளர்', userPhone: '7010061548', isOwner: true)),
-      );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('தவறான PIN எண்!')));
+  Future<void> _loginOwner() async {
+  final email = emailCtrl.text.trim();
+  final password = passwordCtrl.text;
+
+  if (email.isEmpty || password.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Email மற்றும் Password உள்ளிடவும்')),
+    );
+    return;
+  }
+
+  setState(() => ownerLoading = true);
+
+  try {
+    final credential =
+        await FirebaseAuth.instance.signInWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
+
+    if (credential.user?.uid !=
+        '3xlbG0Qx9HV43knOQW7EZAKphZB3') {
+      await FirebaseAuth.instance.signOut();
+      throw Exception('நிர்வாகி அனுமதி இல்லை');
     }
+
+    if (!mounted) return;
+
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const StorePage(
+          userName: 'உரிமையாளர்',
+          userPhone: '7010061548',
+          isOwner: true,
+        ),
+      ),
+    );
+  } on FirebaseAuthException catch (e) {
+    String message = 'Login செய்ய முடியவில்லை.';
+
+    if (e.code == 'invalid-credential' ||
+        e.code == 'wrong-password' ||
+        e.code == 'user-not-found') {
+      message = 'Email அல்லது Password தவறாக உள்ளது.';
+    }
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+    }
+  } catch (e) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString())),
+      );
+    }
+  } finally {
+    if (mounted) setState(() => ownerLoading = false);
+  }
   }
 
   @override
@@ -143,8 +205,6 @@ class _AuthScreenState extends State<AuthScreen> {
                             style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1B5E20)),
                             onPressed: _sendOtp,
                             child: const Text('OTP பெறுக', style: TextStyle(color: Colors.white)),
-                          ),
-                        ),
                       ] else ...[
                         Text('எண்: ${phoneCtrl.text}', style: const TextStyle(fontWeight: FontWeight.bold)),
                         const SizedBox(height: 10),
@@ -162,16 +222,42 @@ class _AuthScreenState extends State<AuthScreen> {
                         TextButton(onPressed: () => setState(() => otpSent = false), child: const Text('எண்ணை மாற்றுக')),
                       ],
                     ] else ...[
-                      TextField(controller: pinCtrl, obscureText: true, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'ரகசிய PIN எண்', border: OutlineInputBorder())),
-                      const SizedBox(height: 14),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 44,
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(backgroundColor: Colors.amber[900]),
-                          onPressed: _loginOwner,
-                          child: const Text('நிர்வாகியாக நுழைக', style: TextStyle(color: Colors.white)),
-                        ),
+                      TextField(
+  controller: emailCtrl,
+  keyboardType: TextInputType.emailAddress,
+  decoration: const InputDecoration(
+    labelText: 'நிர்வாகி Email',
+    border: OutlineInputBorder(),
+  ),
+),
+const SizedBox(height: 10),
+
+TextField(
+  controller: passwordCtrl,
+  obscureText: true,
+  decoration: const InputDecoration(
+    labelText: 'Password',
+    border: OutlineInputBorder(),
+  ),
+),
+const SizedBox(height: 14),
+
+SizedBox(
+  width: double.infinity,
+  height: 44,
+  child: ElevatedButton(
+    style: ElevatedButton.styleFrom(
+      backgroundColor: Colors.amber[900],
+    ),
+    onPressed: ownerLoading ? null : _loginOwner,
+    child: ownerLoading
+        ? const CircularProgressIndicator(color: Colors.white)
+        : const Text(
+            'நிர்வாகியாக நுழைக',
+            style: TextStyle(color: Colors.white),
+          ),
+  ),
+),
                       ),
                     ],
                   ],
@@ -320,10 +406,20 @@ class _StorePageState extends State<StorePage> {
           ),
           IconButton(
             icon: const Icon(Icons.logout, color: Colors.white),
-            onPressed: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const AuthScreen())),
-          ),
-        ],
-      ),
+            onPressed: () async {
+  if (widget.isOwner) {
+    await FirebaseAuth.instance.signOut();
+  }
+
+  if (!context.mounted) return;
+
+  Navigator.pushReplacement(
+    context,
+    MaterialPageRoute(
+      builder: (_) => const AuthScreen(),
+    ),
+  );
+},
       body: widget.isOwner
           ? (tabIdx == 0
               ? _buildProductsTab()
