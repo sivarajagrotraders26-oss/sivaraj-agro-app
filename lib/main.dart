@@ -543,7 +543,7 @@ class _StorePageState extends State<StorePage> {
     );
   }
 
-  Future<String?> _uploadProductImage(
+  Future<String> _uploadProductImage(
     String documentId,
     String imagePath,
   ) async {
